@@ -170,7 +170,7 @@ function hotelPrice(p, n) {
   return { total: p.total_rate?.extracted_lowest ?? null, nightly: p.rate_per_night?.extracted_lowest ?? null, taxIncluded: false, beforeTax: null };
 }
 // Motels and budget chains we never want, even if Google rates them 3 stars.
-const BUDGET = /\b(motel|econo ?lodge|super ?8|days inn|red roof|rodeway|knights inn|americas? best value|budget|travelodge|howard johnson|scottish inn|quality inn|suburban (extended|studios)|extended stay america|intown suites|ok inn)\b/i;
+const BUDGET = /\b(motel|econo ?lodge|super ?8|days inn|red roof|rodeway|knights inn|americas? best value|budget|travelodge|howard johnson|scottish inn|quality inn|suburban (extended|studios)|extended stay america|intown suites|ok inn|woodspring|studio 6|crossland|home ?towne studios)\b/i;
 const isBudget = (h, minStars) => BUDGET.test(h.name || "") || /motel/i.test(h.type || "") || (h.stars != null && h.stars < minStars);
 
 async function geocode(place) {
