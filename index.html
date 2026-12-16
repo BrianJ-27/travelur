@@ -435,7 +435,7 @@ function renderApChips() {
     cur = cur.includes(b.dataset.ap) ? cur.filter((c) => c !== b.dataset.ap) : [...cur, b.dataset.ap];
     $("#cCode").value = cur.join(","); renderApChips();
   }));
-  if (apList.length) $("#cApHint").textContent = "Checked airports are all searched, and the cheapest flight wins. Tap to add or remove (up to 3).";
+  if (apList.length) $("#cApHint").textContent = "Checked airports are all searched, and the cheapest flight wins. Tap to add or remove, or type any airport code in the box (like PHL,EWR). Up to 3.";
 }
 async function lookupAirports(dest) {
   const seq = ++apSeq;
