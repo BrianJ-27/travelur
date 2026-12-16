@@ -204,7 +204,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--sun);outline:none}
 <main id="v-hotels" data-view class="hide"><div class="wrap page">
   <span class="helper" data-name="stayfinder">StayFinder</span>
   <h1>Find Hotels</h1>
-  <p class="lead">Cheapest first, for 2 adults. Always confirm an accessible room when you book.</p>
+  <p class="lead">Cheapest first, for 2 adults, using your hotel choice in Settings. Always confirm an accessible room when you book.</p>
   <form class="box" id="hForm">
     <div class="grid two">
       <div style="grid-column:1/-1"><label for="hQ">Where are you staying?</label><input id="hQ" list="cityList" placeholder="Boston, MA" required autocomplete="off"></div>
@@ -319,6 +319,8 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
     <div><label for="sEco">Airport Economy lot price per day ($)</label><input id="sEco" type="number" step="0.01" inputmode="decimal"><p class="hint"><a href="https://www.rdu.com/parking/" target="_blank" rel="noopener">Check RDU's current rate</a></p></div>
     <div><label for="sPsf">Park, sleep &amp; fly package ($)</label><input id="sPsf" type="number" step="1" inputmode="decimal"><p class="hint">One hotel night with parking for your whole trip and the shuttle. A starting guess: <a href="https://parksleepfly.com/rdu/airport-parking" target="_blank" rel="noopener">look up a real price</a> and type it here. Ask if the shuttle fits her wheelchair.</p></div>
     <div><label for="sEarly">Earliest flight we like</label><input id="sEarly" type="time" step="900"><p class="hint">Flights leaving earlier are marked, and the trip planner picks a later one when it can.</p></div>
+    <div style="grid-column:1/-1"><h3 style="margin:8px 0 0">Hotels</h3></div>
+    <div><label for="sStars">Hotels we'll stay at</label><select id="sStars"><option value="3">3 stars and up, no motels</option><option value="4">4 stars and up</option><option value="0">Any hotel</option></select><p class="hint">Motels and budget chains like Econo Lodge and Super 8 are left out unless you pick "Any hotel".</p></div>
     <div style="grid-column:1/-1"><h3 style="margin:8px 0 0">Food</h3><p class="hint">Used by "Places to eat". Separate with commas.</p></div>
     <div><label for="sLikes">Food we like</label><input id="sLikes"></div>
     <div><label for="sFavs">Our go-to spots</label><input id="sFavs"></div>
