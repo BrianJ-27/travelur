@@ -123,7 +123,7 @@ async function hotels(url) {
   const outD = url.searchParams.get("out");
   if (!q) return json({ error: "Type where you're staying." }, 400);
   if (!isDate(inD) || !isDate(outD)) return json({ error: "Pick check-in and check-out dates." }, 400);
-  const key = `hotels:${q.toLowerCase()}:${inD}:${outD}`;
+  const key = `hotels2:${q.toLowerCase()}:${inD}:${outD}`;
   const data = await cached(key, 12 * HOUR, async () => {
     const d = await serp({
       engine: "google_hotels",
@@ -137,8 +137,11 @@ async function hotels(url) {
       .map((p) => ({
         name: p.name,
         type: p.type || null,
-        nightly: p.rate_per_night?.extracted_lowest ?? null,
-        total: p.total_rate?.extracted_lowest ?? null,
+        // Prefer Google's price with taxes and fees; fall back to the plain lowest price.
+        nightly: p.rate_per_night?.extracted_after_taxes_fees ?? p.rate_per_night?.extracted_lowest ?? null,
+        total: p.total_rate?.extracted_after_taxes_fees ?? p.total_rate?.extracted_lowest ?? null,
+        taxIncluded: p.total_rate?.extracted_after_taxes_fees != null || p.rate_per_night?.extracted_after_taxes_fees != null,
+        beforeTax: p.total_rate?.extracted_before_taxes_fees ?? null,
         rating: p.overall_rating ?? null,
         reviews: p.reviews ?? null,
         stars: p.extracted_hotel_class ?? null,
