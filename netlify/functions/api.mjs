@@ -1,7 +1,7 @@
 // Travelur API: one function, several routes under /api/*
 // Secrets: SERPAPI_KEY (required), APP_PASSCODE (optional household passcode)
 import { getStore } from "@netlify/blobs";
-import { nearbyAirports } from "../lib/airports.mjs";
+import { nearbyAirports, milesBetween } from "../lib/airports.mjs";
 
 const json = (data, status = 200) =>
   new Response(JSON.stringify(data), {
@@ -19,7 +19,8 @@ async function cached(key, ttlMs, fn) {
     if (hit && hit.metadata && hit.metadata.exp > Date.now()) return { ...hit.data, _cached: true };
   } catch {}
   const data = await fn();
-  try { await store.setJSON(key, data, { metadata: { exp: Date.now() + ttlMs } }); } catch {}
+  const ttl = typeof ttlMs === "function" ? ttlMs(data) : ttlMs;
+  try { await store.setJSON(key, data, { metadata: { exp: Date.now() + ttl } }); } catch {}
   return data;
 }
 
@@ -73,6 +74,13 @@ function slimFlight(f) {
   };
 }
 
+// Google Flights sometimes answers "no results" for a valid search. Treat that as empty, not as an error.
+async function flightSearch(params) {
+  try { return await serp(params); }
+  catch (e) { if (/returned any results/i.test(e.message)) return null; throw e; }
+}
+const flightList = (d) => [...(d?.best_flights || []), ...(d?.other_flights || [])].map(slimFlight).filter((f) => f.price != null && f.stops <= 1);
+
 async function flights(url) {
   const from = (url.searchParams.get("from") || "RDU").toUpperCase();
   const to = (url.searchParams.get("to") || "").toUpperCase();
@@ -80,28 +88,29 @@ async function flights(url) {
   const ret = url.searchParams.get("ret");
   if (!isCode(from) || !isCode(to)) return json({ error: "Pick a destination airport (3-letter code like BOS)." }, 400);
   if (!isDate(out) || (ret && !isDate(ret))) return json({ error: "Pick your travel dates." }, 400);
-  const key = `flights:${from}:${to}:${out}:${ret || "oneway"}`;
-  const data = await cached(key, 12 * HOUR, async () => {
-    const params = {
-      engine: "google_flights",
-      departure_id: from,
-      arrival_id: to,
-      outbound_date: out,
-      type: ret ? "1" : "2",
-      adults: "2",
-      travel_class: "1",
-      stops: "2", // nonstop or 1 stop at most
-    };
-    if (ret) params.return_date = ret;
-    const d = await serp(params);
-    const all = [...(d.best_flights || []), ...(d.other_flights || [])].map(slimFlight).filter((f) => f.price != null && f.stops <= 1);
+  const key = `flights2:${from}:${to}:${out}:${ret || "oneway"}`;
+  // Keep good results 12 hours; remember an empty answer only 1 hour so we can try again soon.
+  const data = await cached(key, (d) => (d.results.length ? 12 * HOUR : HOUR), async () => {
+    const base = { engine: "google_flights", departure_id: from, arrival_id: to, outbound_date: out, type: ret ? "1" : "2", adults: "2", travel_class: "1" };
+    if (ret) base.return_date = ret;
+    // 1) nonstop or 1 stop, all airports at once
+    let d = await flightSearch({ ...base, stops: "2" });
+    let all = flightList(d);
+    // 2) no stop filter (we still drop 2+ stops ourselves)
+    if (!all.length) { d = await flightSearch(base); all = flightList(d); }
+    // 3) each airport on its own
+    if (!all.length && to.includes(",")) {
+      const each = await Promise.all(to.split(",").map((code) => flightSearch({ ...base, arrival_id: code }).catch(() => null)));
+      all = each.flatMap(flightList);
+      d = each.find(Boolean) || d;
+    }
     all.sort((a, b) => a.stops - b.stops || a.price - b.price);
     return {
       results: all,
-      insights: d.price_insights
+      insights: d?.price_insights
         ? { lowest: d.price_insights.lowest_price, level: d.price_insights.price_level, range: d.price_insights.typical_price_range }
         : null,
-      googleUrl: d.search_metadata?.google_flights_url || null,
+      googleUrl: d?.search_metadata?.google_flights_url || null,
       fetchedAt: Date.now(),
     };
   });
@@ -134,11 +143,15 @@ async function hotels(url) {
         reviews: p.reviews ?? null,
         stars: p.extracted_hotel_class ?? null,
         link: p.link || null,
+        lat: p.gps_coordinates?.latitude ?? null,
+        lon: p.gps_coordinates?.longitude ?? null,
         amenities: p.amenities || [],
         accessible: (p.amenities || []).some((a) => /accessib|wheelchair/i.test(a)),
       }))
       .filter((p) => p.nightly != null || p.total != null);
     results.sort((a, b) => (a.total ?? a.nightly * 99) - (b.total ?? b.nightly * 99));
+    const here = await geocodeCached(q).catch(() => null);
+    if (here) for (const h of results) if (h.lat != null) h.miles = Math.round(milesBetween(here, { lat: h.lat, lon: h.lon }) * 10) / 10;
     return { results, googleUrl: d.search_metadata?.google_hotels_url || null, fetchedAt: Date.now() };
   });
   return json(data);
@@ -152,6 +165,75 @@ async function geocode(place) {
   const a = await r.json();
   if (!a[0]) throw Object.assign(new Error(`Couldn't find "${place}" on the map.`), { code: 404 });
   return { lat: +a[0].lat, lon: +a[0].lon, name: a[0].display_name };
+}
+
+const geocodeCached = (place) => cached(`geo:${place.toLowerCase()}`, 24 * 180 * HOUR, () => geocode(place));
+
+// ---------- places to eat ----------
+const CUISINES = [
+  ["Mexican", /mexic|taqu|burrito|tex-mex|latin/i],
+  ["Peruvian", /peru/i],
+  ["Thai", /thai/i],
+  ["Vietnamese", /vietnam|pho\b|banh/i],
+  ["Indian", /india|nepal|tandoor/i],
+  ["Mediterranean", /mediterr|greek|leban|middle east|falafel|turkish|persian|israeli/i],
+];
+const cuisineOf = (txt) => (CUISINES.find(([, re]) => re.test(txt)) || [null])[0];
+
+async function overpassFavorites(here, favs) {
+  if (!favs.length) return [];
+  const words = favs.map((f) => f.replace(/[^a-z0-9 ']/gi, "").trim()).filter(Boolean);
+  if (!words.length) return [];
+  const re = `^(${words.join("|")})`;
+  const q = `[out:json][timeout:20];nwr(around:32000,${here.lat},${here.lon})["amenity"~"restaurant|fast_food|cafe"]["name"~"${re}",i];out center 40;`;
+  const r = await fetch("https://overpass-api.de/api/interpreter", { method: "POST", body: "data=" + encodeURIComponent(q), headers: { "user-agent": UA, "content-type": "application/x-www-form-urlencoded" } });
+  if (!r.ok) return [];
+  const d = await r.json().catch(() => ({}));
+  return (d.elements || []).map((e) => {
+    const lat = e.lat ?? e.center?.lat, lon = e.lon ?? e.center?.lon, t = e.tags || {};
+    const addr = [t["addr:housenumber"], t["addr:street"], t["addr:city"]].filter(Boolean).join(" ");
+    return { name: t.name, address: addr || null, lat, lon, miles: Math.round(milesBetween(here, { lat, lon }) * 10) / 10, fav: true };
+  }).sort((a, b) => a.miles - b.miles);
+}
+
+function slimPlace(p, here) {
+  const text = JSON.stringify([p.title, p.type, p.types, p.description, p.extensions, p.service_options]).toLowerCase();
+  const lat = p.gps_coordinates?.latitude, lon = p.gps_coordinates?.longitude;
+  return {
+    name: p.title, type: p.type || null, cuisine: cuisineOf(`${p.title} ${p.type} ${(p.types || []).join(" ")}`),
+    rating: p.rating ?? null, reviews: p.reviews ?? null, price: p.price || null, address: p.address || null,
+    website: p.website || null, placeId: p.place_id || null, lat, lon,
+    miles: lat != null ? Math.round(milesBetween(here, { lat, lon }) * 10) / 10 : null,
+    vegan: /vegan|vegetarian|plant.based/.test(text), glutenFree: /gluten/.test(text),
+  };
+}
+
+async function eats(url) {
+  const q = (url.searchParams.get("q") || "").trim().slice(0, 120);
+  if (q.length < 3) return json({ error: "Type a city and state." }, 400);
+  const likes = (url.searchParams.get("likes") || "").slice(0, 200);
+  const favs = (url.searchParams.get("favs") || "").split(",").map((x) => x.trim()).filter(Boolean).slice(0, 8);
+  const key = `eats:${q.toLowerCase()}:${likes.toLowerCase()}:${favs.join("|").toLowerCase()}`;
+  const data = await cached(key, 24 * 30 * HOUR, async () => {
+    const here = await geocodeCached(q);
+    const ll = `@${here.lat},${here.lon},13z`;
+    const [diet, cuis, fav] = await Promise.all([
+      serp({ engine: "google_maps", type: "search", q: "vegan friendly gluten free restaurant", ll }).catch(() => null),
+      likes ? serp({ engine: "google_maps", type: "search", q: `${likes.split(",").map((x) => x.trim()).filter(Boolean).join(" or ")} restaurant`, ll }).catch(() => null) : null,
+      overpassFavorites(here, favs).catch(() => []),
+    ]);
+    const seen = new Set(), places = [];
+    for (const p of [...(diet?.local_results || []), ...(cuis?.local_results || [])]) {
+      const s = slimPlace(p, here);
+      const k = (s.placeId || s.name || "").toLowerCase();
+      if (!s.name || seen.has(k) || (s.miles != null && s.miles > 25)) continue;
+      seen.add(k); places.push(s);
+    }
+    const favRe = favs.length ? new RegExp(`^(${favs.map((f) => f.replace(/[^a-z0-9 ']/gi, "")).join("|")})`, "i") : null;
+    for (const p of places) p.fav = !!(favRe && favRe.test(p.name));
+    return { place: here.name, places, favorites: fav, fetchedAt: Date.now() };
+  });
+  return json(data);
 }
 
 async function drive(url) {
@@ -221,6 +303,7 @@ export default async (req) => {
     if (route === "hotels") return await hotels(url);
     if (route === "drive") return await drive(url);
     if (route === "airports") return await airports(url);
+    if (route === "eats") return await eats(url);
     if (route === "data") return await household(req);
     if (route === "usage") return await usage();
     return json({ error: "Not found" }, 404);
