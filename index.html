@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Travelur</title>
+<meta name="theme-color" content="#0e3a52">
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj48cmVjdCB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiIgcng9IjExMiIgZmlsbD0iIzBlM2E1MiIvPjxjaXJjbGUgY3g9IjI1NiIgY3k9IjMwMCIgcj0iMTIwIiBmaWxsPSIjZmY3YTU5Ii8+PHBhdGggZD0iTTAgMzMwaDUxMnYxODJIMHoiIGZpbGw9IiMwYjJlNDIiLz48cGF0aCBkPSJNMTE4IDIxNGwyMTgtNjJjMjItNiA0NCAyIDQ4IDE2IDQgMTUtMTAgMzEtMzIgMzdsLTY2IDE5LTU0IDkyLTM0IDEwIDIyLTgyLTYyIDE4LTI2IDMwLTIyIDYgMTAtNDQtMjQtMzYgMjItNiAzNCAxOHoiIGZpbGw9IiNmZmYiLz48L3N2Zz4=" type="image/svg+xml">
+<link rel="apple-touch-icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj48cmVjdCB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiIgcng9IjExMiIgZmlsbD0iIzBlM2E1MiIvPjxjaXJjbGUgY3g9IjI1NiIgY3k9IjMwMCIgcj0iMTIwIiBmaWxsPSIjZmY3YTU5Ii8+PHBhdGggZD0iTTAgMzMwaDUxMnYxODJIMHoiIGZpbGw9IiMwYjJlNDIiLz48cGF0aCBkPSJNMTE4IDIxNGwyMTgtNjJjMjItNiA0NCAyIDQ4IDE2IDQgMTUtMTAgMzEtMzIgMzdsLTY2IDE5LTU0IDkyLTM0IDEwIDIyLTgyLTYyIDE4LTI2IDMwLTIyIDYgMTAtNDQtMjQtMzYgMjItNiAzNCAxOHoiIGZpbGw9IiNmZmYiLz48L3N2Zz4=">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Travelur">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Outfit:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--sea:#0e3a52;--deep:#0b2e42;--sun:#ff7a59;--sunInk:#7a2410;--sand:light-dark(#f7f1e8,#10232f);--card:light-dark(#ffffff,#16303f);--ink:light-dark(#13222b,#eef4f7);--mute:light-dark(#4b5d68,#a9bcc7);--line:light-dark(#e3d9cb,#2a4757);--ok:light-dark(#0d7a4f,#5fd6a2);--warn:light-dark(#9a5a00,#ffc46b)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--sand);color:var(--ink);font:17px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom)}
+h1,h2,h3{font-family:Outfit,system-ui,sans-serif;line-height:1.1;margin:0 0 .4em}
+a{color:inherit}
+button,input,select,textarea{font:inherit;font-size:17px}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.wrap{max-width:860px;margin:0 auto;padding:0 18px}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--sea);color:#fff;padding:calc(env(safe-area-inset-top) + 10px) 0 10px;position:sticky;top:0;z-index:5}
+.top .wrap{display:flex;align-items:center;gap:12px;min-height:48px}
+.brand{font:800 24px Outfit,sans-serif;text-decoration:none;display:flex;align-items:center;gap:10px}
+.brand svg{width:34px;height:34px}
+.back{white-space:nowrap;flex:none;background:none;border:2px solid #ffffff66;color:#fff;border-radius:12px;min-height:44px;padding:0 14px;cursor:pointer}
+.top .spacer{flex:1}
+.gear{color:#fff;text-decoration:none;min-height:44px;display:flex;align-items:center;padding:0 6px;font-weight:700}
+</style>
+<header class="top">
+  <div class="wrap">
+    <button class="back hide" id="backBtn" aria-label="Back to home">← Home</button>
+    <a href="#home" class="brand" aria-label="Travelur home"><svg viewBox="0 0 512 512" aria-hidden="true"><circle cx="256" cy="300" r="140" fill="#ff7a59"/><path d="M118 214l218-62c22-6 44 2 48 16 4 15-10 31-32 37l-66 19-54 92-34 10 22-82-62 18-26 30-22 6 10-44-24-36 22-6 34 18z" fill="#fff"/></svg>Travelur</a>
+    <span class="spacer"></span>
+    <a href="#settings" class="gear">Settings</a>
+  </div>
+</header>
+
+<style>
+.hero{background:var(--sea);color:#fff;position:relative;overflow:hidden}
+.hero .wrap{padding-top:26px;padding-bottom:30px;position:relative;z-index:1}
+.hero h1{font-size:clamp(34px,8vw,52px);font-weight:800;max-width:12ch}
+.hero p{color:#cfe3ee;margin:0 0 22px;max-width:46ch}
+.scene{position:absolute;inset:auto 0 0 0;height:100%;pointer-events:none}
+.tiles{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:620px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.tiles .big{grid-column:1/-1}}
+.tile{display:flex;align-items:center;gap:16px;background:var(--card);color:var(--ink);border-radius:18px;padding:18px;text-decoration:none;min-height:76px;box-shadow:0 2px 0 #00000014}
+.tile b{font:700 20px Outfit,sans-serif;display:block}
+.tile span{color:var(--mute);font-size:15px}
+.tile i{font-style:normal;width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:light-dark(#e6f0f5,#0e3a52);flex:none}
+.tile i svg{width:28px;height:28px}
+.tile.big{background:var(--sun);color:#2a0e05}
+.tile.big span{color:#4a1a0b}
+.tile.big i{background:#ffffff55}
+.home-note{margin:18px 0 30px;color:var(--mute);font-size:15px}
+</style>
+<main id="v-home" data-view>
+  <section class="hero">
+    <svg class="scene" viewBox="0 0 400 300" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
+      <circle cx="330" cy="70" r="46" fill="#ff7a59" opacity=".9"/>
+      <path d="M0 250 Q100 215 200 245 T400 232 V300 H0Z" fill="#0b2e42"/>
+      <path d="M0 272 Q120 252 240 270 T400 262 V300 H0Z" fill="#082333"/>
+      <path d="M210 120c30-8 60-14 90-14" stroke="#ffffff40" stroke-width="2" stroke-dasharray="4 7" fill="none"/>
+    </svg>
+    <div class="wrap">
+      <h1>Where are we going next?</h1>
+      <p>Pick a place and dates. Travelur checks flying, driving and the train for the two of you, then shows the cheapest way.</p>
+      <nav class="tiles" aria-label="Main menu">
+        <a class="tile big" href="#compare"><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h10M4 17h6"/></svg></i><div><b>Plan a Trip</b><span>Fly vs. drive vs. train, side by side</span></div></a>
+        <a class="tile" href="#flights"><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 16l20-6-2-3-7 2-5-6H6l3 7-5 2-2-2H1z"/></svg></i><div><b>Find Flights</b><span id="t-fs">Nonstop first, every airline</span></div></a>
+        <a class="tile" href="#hotels"><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 20V8l9-4 9 4v12M8 20v-5h8v5"/></svg></i><div><b>Find Hotels</b><span>Cheapest first, accessible rooms</span></div></a>
+        <a class="tile" href="#help"><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="2"/><path d="M12 8v6h5l2 5M12 11H7"/><circle cx="10" cy="17" r="4"/></svg></i><div><b>Our Discounts &amp; Help</b><span>Wheelchair, seating, Amtrak savings</span></div></a>
+        <a class="tile" href="#trips"><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="6" width="16" height="14" rx="2"/><path d="M9 6V4h6v2"/></svg></i><div><b>Our Trips &amp; Credits</b><span>Saved trips, Expedia &amp; JetBlue credits</span></div></a>
+      </nav>
+    </div>
+  </section>
+  <div class="wrap"><p class="home-note" id="homeNote"></p></div>
+</main>
+
+<style>
+.page{padding-top:22px;padding-bottom:40px}
+.page h1{font-size:clamp(30px,7vw,42px)}
+.helper{display:inline-block;background:var(--sea);color:#fff;border-radius:99px;padding:4px 12px;font-size:14px;font-weight:700;margin-bottom:10px}
+.lead{color:var(--mute);margin:0 0 18px}
+form.box,.box{background:var(--card);border-radius:18px;padding:18px;border:1px solid var(--line)}
+.grid{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:560px){.grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}}
+label{display:block;font-weight:700;font-size:15px;margin-bottom:6px}
+input,select,textarea{width:100%;min-height:50px;border-radius:12px;border:2px solid var(--line);background:light-dark(#fff,#0f2532);color:var(--ink);padding:10px 12px}
+textarea{min-height:90px}
+input:focus,select:focus,textarea:focus{border-color:var(--sun);outline:none}
+.check{display:flex;align-items:center;gap:10px;font-weight:400;min-height:44px}
+.check input{width:24px;height:24px;min-height:0;accent-color:var(--sun)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 20px;border-radius:14px;border:0;background:var(--sun);color:#2a0e05;font-weight:700;cursor:pointer;text-decoration:none;text-align:center}
+.btn.wide{width:100%;font-size:19px}
+.btn.ghost{background:transparent;border:2px solid var(--line);color:var(--ink)}
+.btn.small{min-height:44px;padding:0 14px;font-size:15px}
+.btn:disabled{opacity:.6;cursor:wait}
+.links{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.hint{font-size:14px;color:var(--mute);margin:6px 0 0}
+.msg{border-radius:14px;padding:14px 16px;margin:14px 0;background:light-dark(#fff4e5,#3a2a12);border:1px solid light-dark(#f2c98f,#7a5a2a)}
+.msg.err{background:light-dark(#fdecea,#3d1916);border-color:light-dark(#f0b4ab,#7a3028)}
+.results{display:grid;gap:12px;margin-top:16px}
+.card{background:var(--card);border-radius:16px;padding:16px;border:1px solid var(--line)}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.price{font:800 26px Outfit,sans-serif}
+.tag{display:inline-block;font-size:13px;font-weight:700;border-radius:99px;padding:2px 10px;background:light-dark(#e6f0f5,#0e3a52);color:light-dark(#0e3a52,#cfe3ee)}
+.tag.ns{background:light-dark(#dff5ea,#0f3a2a);color:var(--ok)}
+.tag.live{background:light-dark(#dff5ea,#0f3a2a);color:var(--ok)}
+.tag.est{background:light-dark(#fff1d6,#3a2a12);color:var(--warn)}
+.tag.you{background:light-dark(#e8e6ff,#26214a);color:light-dark(#3d32a8,#c9c2ff)}
+.sub{color:var(--mute);font-size:15px}
+.spin{display:inline-block;width:20px;height:20px;border:3px solid #ffffff66;border-top-color:currentColor;border-radius:50%;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+</style>
+
+<main id="v-compare" data-view class="hide"><div class="wrap page">
+  <span class="helper" data-name="travelur">Travelur</span>
+  <h1>Plan a Trip</h1>
+  <p class="lead">Fly, drive or take the train, with the hotel and car included. Totals are for both of you.</p>
+  <form class="box" id="cmpForm">
+    <div class="grid two">
+      <div><label for="cDest">Where to? (city, state)</label><input id="cDest" list="cityList" placeholder="Boston, MA" required autocomplete="off"></div>
+      <div><label for="cCode">Airport</label><input id="cCode" placeholder="BOS" maxlength="11" required autocapitalize="characters"><p class="hint">Filled in for you when we know the city.</p></div>
+      <div><label for="cOut">Leave</label><input id="cOut" type="date" required></div>
+      <div><label for="cRet">Come home</label><input id="cRet" type="date" required></div>
+    </div>
+    <p style="margin:16px 0 0"><button class="btn wide" id="cGo">Compare our options</button></p>
+  </form>
+  <div id="cOutBox"></div>
+</div></main>
+
+<style>
+.opts{display:grid;gap:14px;margin-top:18px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:820px){.opts{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.opt{background:var(--card);border-radius:18px;border:2px solid var(--line);padding:16px;display:flex;flex-direction:column}
+.opt.best{border-color:var(--sun);box-shadow:0 0 0 3px #ff7a5933}
+.opt h3{font-size:22px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.badge{background:var(--sun);color:#2a0e05;border-radius:99px;font:700 13px "Atkinson Hyperlegible",sans-serif;padding:3px 10px}
+.li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.li .v{font-weight:700;text-align:right}
+.li .d{grid-column:1/-1;font-size:14px;color:var(--mute)}
+.li input{min-height:44px;margin-top:6px;grid-column:1/-1}
+.total{display:flex;justify-content:space-between;align-items:baseline;padding-top:12px;margin-top:auto}
+.total b{font:800 30px Outfit,sans-serif}
+.note{font-size:14px;background:light-dark(#eef5f8,#0f2532);border-radius:12px;padding:10px 12px;margin-top:12px}
+.bars{margin-top:18px}
+.bar{display:grid;grid-template-columns:5.5em minmax(0,1fr) 5.5em;align-items:center;gap:10px;margin:6px 0;font-size:15px}
+.bar div{height:16px;border-radius:8px;background:var(--sea)}
+.bar.best div{background:var(--sun)}
+.bar span:last-child{text-align:right;font-weight:700}
+</style>
+
+<main id="v-flights" data-view class="hide"><div class="wrap page">
+  <span class="helper" data-name="farescout">FareScout</span>
+  <h1>Find Flights</h1>
+  <p class="lead">Nonstop flights first, then 1-stop. Every airline. Prices are for 2 people.</p>
+  <form class="box" id="fForm">
+    <div class="grid two">
+      <div><label for="fFrom">From</label><input id="fFrom" maxlength="11" autocapitalize="characters" required></div>
+      <div><label for="fTo">To (airport or city)</label><input id="fTo" list="cityList" placeholder="BOS or Boston, MA" required autocomplete="off"></div>
+      <div><label for="fOut">Leave</label><input id="fOut" type="date" required></div>
+      <div><label for="fRet">Come home</label><input id="fRet" type="date"><label class="check" style="margin-top:6px"><input type="checkbox" id="fOne"> One-way</label></div>
+    </div>
+    <p style="margin:16px 0 0"><button class="btn wide" id="fGo">Search flights</button></p>
+  </form>
+  <p class="hint" style="margin-top:12px">Using Expedia or JetBlue credits? Book with the matching button so your credits apply.</p>
+  <div id="fOutBox"></div>
+</div></main>
+
+<main id="v-hotels" data-view class="hide"><div class="wrap page">
+  <span class="helper" data-name="stayfinder">StayFinder</span>
+  <h1>Find Hotels</h1>
+  <p class="lead">Cheapest first, for 2 adults. Always confirm an accessible room when you book.</p>
+  <form class="box" id="hForm">
+    <div class="grid two">
+      <div style="grid-column:1/-1"><label for="hQ">Where are you staying?</label><input id="hQ" list="cityList" placeholder="Boston, MA" required autocomplete="off"></div>
+      <div><label for="hIn">Check in</label><input id="hIn" type="date" required></div>
+      <div><label for="hOut">Check out</label><input id="hOut" type="date" required></div>
+    </div>
+    <label class="check"><input type="checkbox" id="hAcc" checked> Put hotels that list accessible features first</label>
+    <p style="margin:12px 0 0"><button class="btn wide" id="hGo">Search hotels</button></p>
+  </form>
+  <div id="hOutBox"></div>
+</div></main>
+
+<style>
+.prose h2{font-size:26px;margin-top:28px}
+.prose li{margin:6px 0}
+.src{font-size:14px;color:var(--mute)}
+.script{background:var(--card);border-left:6px solid var(--sun);border-radius:12px;padding:14px 16px;font-size:17px}
+.steps{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.steps label{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-weight:400;font-size:17px;margin:0;cursor:pointer}
+.steps input{width:26px;height:26px;min-height:0;flex:none;margin-top:1px;accent-color:var(--sun)}
+.steps input:checked+span{text-decoration:line-through;color:var(--mute)}
+</style>
+<main id="v-help" data-view class="hide"><div class="wrap page prose">
+  <span class="helper" data-name="accessally">AccessAlly</span>
+  <h1>Our Discounts &amp; Help</h1>
+  <p class="lead">What we're owed, what we can save, and what to say on the phone.</p>
+
+  <div class="box">
+    <h2 style="margin-top:0">The short version</h2>
+    <ul>
+      <li><b>Trains save money:</b> Amtrak takes 10% off for her and 10% off for you as her companion.</li>
+      <li><b>Flights save hassle, not money:</b> U.S. airlines generally don't cut fares for disability, but wheelchair help, preboarding and carrying her wheelchair are free by law.</li>
+      <li><b>Sitting together:</b> book regular economy, not basic, then call the airline's accessibility desk at least 24 hours before the flight.</li>
+    </ul>
+  </div>
+
+  <h2>Before we fly</h2>
+  <ul class="steps" id="flyList"></ul>
+  <p style="margin-top:10px"><button class="btn ghost small" id="flyReset" type="button">Clear checklist</button></p>
+
+  <h2>What to say when you call the airline</h2>
+  <div class="script" id="script">Hi, I'm calling about reservation <b>[confirmation number]</b> for two passengers. My wife is a wheelchair user. We'd like to request wheelchair assistance from check-in to the gate and from the plane at arrival. She also needs me seated next to her to help her during the flight, so we're requesting adjoining seats, near the front if possible, ideally rows 2 to 5. Can you note the accommodation on both of our records and confirm the seat numbers? Thank you.</div>
+  <p class="links"><button class="btn small" id="copyScript" type="button">Copy this script</button></p>
+
+  <h2>Our rights when we fly</h2>
+  <ul>
+    <li>Wheelchair assistance through the airport, preboarding and carrying her mobility device are covered by the Air Carrier Access Act, at no charge.</li>
+    <li>An airline must give an adjoining seat to a companion who will do something for her during the flight that airline staff aren't required to do, such as helping her eat (14 CFR 382.81(b)).</li>
+    <li>If she self-identifies as needing a seating accommodation, the airline must assign any unassigned seat that meets her needs, even one not yet open to the general public (14 CFR 382.85).</li>
+    <li>Ask at least 24 hours before departure. After that, the airline only has to do what's practicable (14 CFR 382.83).</li>
+  </ul>
+  <p class="src">Sources: <a href="https://www.ecfr.gov/current/title-14/chapter-II/subchapter-D/part-382/subpart-F">Federal seating rules (eCFR)</a> · <a href="https://www.transportation.gov/resources/individuals/aviation-consumer-protection/seating-accommodation-guide/seating-1">U.S. DOT seating guide</a></p>
+
+  <h2>Amtrak savings</h2>
+  <ul>
+    <li>10% off the rail fare for her as a passenger with a disability, and 10% off for one companion.</li>
+    <li>In Amtrak's Fare Finder, choose <b>Passenger with Disability</b> for her and <b>Companion</b> for you before searching.</li>
+    <li>Bring proof such as her state disabled parking placard (a photocopy is fine).</li>
+    <li>Usually can't be combined with other Amtrak discounts.</li>
+  </ul>
+  <p class="src">Source: <a href="https://www.amtrak.com/deals-discounts/everyday-discounts/passengers-with-disabilities-discounts">Amtrak discounts for passengers with disabilities</a></p>
+
+  <h2>Worth asking about (not guaranteed)</h2>
+  <ul>
+    <li>Hotels: request an accessible room by phone after booking, and ask for AAA or AARP rates if you're members.</li>
+    <li>Rental cars: ask the counter about hand controls or other accessibility equipment if she needs them; most major companies offer it with advance notice.</li>
+  </ul>
+</div></main>
+
+<style>
+.list{display:grid;gap:10px;margin-top:12px}
+.credit{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center}
+.credit .amt{font:800 22px Outfit,sans-serif}
+.soon{color:var(--warn);font-weight:700}
+.past{color:light-dark(#b3261e,#ff8a80);font-weight:700}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700}
+</style>
+<main id="v-trips" data-view class="hide"><div class="wrap page">
+  <span class="helper" data-name="creditkeeper">CreditKeeper</span>
+  <h1>Our Trips &amp; Credits</h1>
+  <h2 style="font-size:24px;margin-top:10px">Travel credits</h2>
+  <div id="creditList" class="list"></div>
+  <details class="box" style="margin-top:12px" id="creditDetails">
+    <summary id="creditSummary">+ Add a credit</summary>
+    <form id="crForm" class="grid two" style="margin-top:10px">
+      <input type="hidden" id="crId">
+      <div><label for="crWhere">Where</label><select id="crWhere"><option>Expedia</option><option>JetBlue</option><option>Delta</option><option>American</option><option>United</option><option>Southwest</option><option>Amtrak</option><option>Other</option></select></div>
+      <div><label for="crAmt">Amount ($)</label><input id="crAmt" type="number" min="0" step="0.01" inputmode="decimal" required></div>
+      <div><label for="crExp">Expires</label><input id="crExp" type="date"></div>
+      <div><label for="crWho">In whose name</label><input id="crWho" placeholder="Her / Brian"></div>
+      <div style="grid-column:1/-1"><label for="crNote">Notes (credit code, how to use it)</label><input id="crNote"></div>
+      <div style="grid-column:1/-1" class="acts"><button class="btn">Save credit</button><button class="btn ghost hide" type="button" id="crCancel">Cancel edit</button></div>
+    </form>
+  </details>
+
+  <h2 style="font-size:24px;margin-top:30px"><span data-name="pricewatch">PriceWatch</span> &amp; <span data-name="tripvault">TripVault</span>: saved trips</h2>
+  <p class="sub">Save a trip from Plan a Trip. Recheck prices anytime, and keep your confirmation numbers here.</p>
+  <div id="tripList" class="list"></div>
+</div></main>
+
+<main id="v-settings" data-view class="hide"><div class="wrap page">
+  <h1>Settings</h1>
+  <form class="box grid two" id="sForm">
+    <div><label for="sAir">Home airport</label><input id="sAir" maxlength="3" autocapitalize="characters"></div>
+    <div><label for="sCity">Home city (for driving)</label><input id="sCity"></div>
+    <div><label for="sMpg">Car highway MPG</label><input id="sMpg" type="number" step="0.1" inputmode="decimal"><p class="hint">2025 Subaru Legacy Sport: EPA 31 highway.</p></div>
+    <div><label for="sGas">Gas price per gallon ($)</label><input id="sGas" type="number" step="0.01" inputmode="decimal"><p class="hint"><a href="https://gasprices.aaa.com/">Check today's average on AAA</a></p></div>
+    <div><label for="sCar">Rental car estimate per day ($)</label><input id="sCar" type="number" step="1" inputmode="decimal"></div>
+    <div><label for="sDrive">Add an overnight stop if one-way drive is over (hours)</label><input id="sDrive" type="number" step="0.5" inputmode="decimal"></div>
+    <div style="grid-column:1/-1"><label for="sPass">Household passcode (only if you set one up)</label><input id="sPass" type="password" autocomplete="off"><p class="hint">Saved on this phone only.</p></div>
+    <div style="grid-column:1/-1"><h3 style="margin-top:8px">Helper names</h3><div class="grid two" id="nameFields"></div></div>
+    <div style="grid-column:1/-1"><button class="btn wide">Save settings</button></div>
+  </form>
+  <p class="sub" id="quota" style="margin-top:14px"></p>
+</div></main>
+
+<datalist id="cityList"></datalist>
+
+<style>
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--deep);color:#fff;border-radius:14px;padding:12px 18px;z-index:9;max-width:90vw}
+</style>
+<div class="toast hide" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+{
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const money = (n) => (n == null || isNaN(n) ? "—" : "$" + Math.round(n).toLocaleString("en-US"));
+const dur = (m) => (m == null ? "—" : `${Math.floor(m / 60)}h ${Math.round(m % 60)}m`);
+const pad = (n) => String(n).padStart(2, "0");
+const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const parseYmd = (s) => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+const mdy = (s) => { const [y, m, d] = s.split("-"); return `${m}/${d}/${y}`; };
+const nights = (a, b) => Math.max(1, Math.round((parseYmd(b) - parseYmd(a)) / 864e5));
+const niceDate = (s) => parseYmd(s).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+
+// ---------- city -> airport helper ----------
+const CITIES = [
+  ["Atlanta, GA","ATL"],["Austin, TX","AUS"],["Baltimore, MD","BWI"],["Boston, MA","BOS"],["Charleston, SC","CHS"],["Charlotte, NC","CLT"],["Chicago, IL","ORD,MDW"],["Cincinnati, OH","CVG"],["Cleveland, OH","CLE"],["Dallas, TX","DFW,DAL"],["Denver, CO","DEN"],["Detroit, MI","DTW"],["Fort Lauderdale, FL","FLL"],["Fort Myers, FL","RSW"],["Honolulu, HI","HNL"],["Houston, TX","IAH,HOU"],["Indianapolis, IN","IND"],["Jacksonville, FL","JAX"],["Kansas City, MO","MCI"],["Key West, FL","EYW"],["Las Vegas, NV","LAS"],["Los Angeles, CA","LAX"],["Louisville, KY","SDF"],["Memphis, TN","MEM"],["Miami, FL","MIA"],["Milwaukee, WI","MKE"],["Minneapolis, MN","MSP"],["Myrtle Beach, SC","MYR"],["Nashville, TN","BNA"],["New Orleans, LA","MSY"],["New York, NY","JFK,LGA,EWR"],["Newark, NJ","EWR"],["Orlando, FL","MCO"],["Philadelphia, PA","PHL"],["Phoenix, AZ","PHX"],["Pittsburgh, PA","PIT"],["Portland, ME","PWM"],["Portland, OR","PDX"],["Providence, RI","PVD"],["Richmond, VA","RIC"],["Salt Lake City, UT","SLC"],["San Antonio, TX","SAT"],["San Diego, CA","SAN"],["San Francisco, CA","SFO"],["San Juan, PR","SJU"],["Savannah, GA","SAV"],["Seattle, WA","SEA"],["St. Louis, MO","STL"],["Tampa, FL","TPA"],["Washington, DC","DCA,IAD"],["West Palm Beach, FL","PBI"],["Asheville, NC","AVL"],["Wilmington, NC","ILM"],["Charleston, WV","CRW"],["Norfolk, VA","ORF"],["Sarasota, FL","SRQ"],["Albuquerque, NM","ABQ"],["Anchorage, AK","ANC"],["Burlington, VT","BTV"],["Buffalo, NY","BUF"]
+];
+$("#cityList").innerHTML = CITIES.map(([c]) => `<option value="${esc(c)}">`).join("");
+const codeFor = (txt) => {
+  const t = (txt || "").trim().toLowerCase();
+  if (/^[a-z]{3}(,[a-z]{3})*$/.test(t)) return t.toUpperCase();
+  const hit = CITIES.find(([c]) => c.toLowerCase() === t) || CITIES.find(([c]) => c.toLowerCase().startsWith(t.split(",")[0]) && t.length > 2);
+  return hit ? hit[1] : "";
+};
+const cityFor = (code) => (CITIES.find(([, c]) => c.split(",").includes(code)) || [code])[0];
+
+// ---------- links ----------
+const AIRLINES = { JetBlue: "https://www.jetblue.com", Delta: "https://www.delta.com", American: "https://www.aa.com", United: "https://www.united.com", Southwest: "https://www.southwest.com", Alaska: "https://www.alaskaair.com", Spirit: "https://www.spirit.com", Frontier: "https://www.flyfrontier.com", Allegiant: "https://www.allegiantair.com", Breeze: "https://www.flybreeze.com", "Sun Country": "https://www.suncountry.com", Avelo: "https://www.aveloair.com", Hawaiian: "https://www.hawaiianairlines.com" };
+const airlineUrl = (name) => { const k = Object.keys(AIRLINES).find((a) => (name || "").includes(a)); return k ? AIRLINES[k] : null; };
+const first = (codes) => codes.split(",")[0];
+const L = {
+  gFlights: (f, t, o, r) => `https://www.google.com/travel/flights?q=${encodeURIComponent(`Flights from ${f} to ${first(t)} on ${o}${r ? " through " + r : " one way"} 2 adults nonstop`)}`,
+  xFlights: (f, t, o, r) => `https://www.expedia.com/Flights-Search?trip=${r ? "roundtrip" : "oneway"}&leg1=${encodeURIComponent(`from:${f},to:${first(t)},departure:${mdy(o)}TANYT`)}${r ? `&leg2=${encodeURIComponent(`from:${first(t)},to:${f},departure:${mdy(r)}TANYT`)}` : ""}&passengers=adults:2&options=cabinclass:economy`,
+  gHotels: (q, i, o) => `https://www.google.com/travel/search?q=${encodeURIComponent("hotels in " + q)}&checkin=${i}&checkout=${o}`,
+  xHotels: (q, i, o) => `https://www.expedia.com/Hotel-Search?destination=${encodeURIComponent(q)}&startDate=${i}&endDate=${o}&adults=2`,
+  kCars: (q, i, o) => `https://www.kayak.com/cars/${encodeURIComponent(q.split(",")[0].trim())}/${i}/${o}`,
+  xCars: (q, i, o) => `https://www.expedia.com/carsearch?locn=${encodeURIComponent(q)}&date1=${encodeURIComponent(mdy(i))}&date2=${encodeURIComponent(mdy(o))}`,
+  amtrak: () => "https://www.amtrak.com/home.html",
+  gMaps: (a, b) => `https://www.google.com/maps/dir/${encodeURIComponent(a)}/${encodeURIComponent(b)}`,
+};
+const ext = (href, label, cls = "btn ghost small") => `<a class="${cls}" href="${esc(href)}" target="_blank" rel="noopener">${esc(label)}</a>`;
+
+// ---------- household data ----------
+const DEFAULT_NAMES = { travelur: "Travelur", farescout: "FareScout", stayfinder: "StayFinder", roadplanner: "RoadPlanner", accessally: "AccessAlly", creditkeeper: "CreditKeeper", pricewatch: "PriceWatch", tripvault: "TripVault" };
+const NAME_ROLES = { travelur: "The whole app", farescout: "Flights", stayfinder: "Hotels", roadplanner: "Driving & rental cars", accessally: "Discounts & accessibility", creditkeeper: "Travel credits", pricewatch: "Price changes", tripvault: "Bookings & confirmations" };
+const DEFAULTS = { settings: { homeAirport: "RDU", homeCity: "Raleigh, NC", mpg: 31, gas: 3.0, carDaily: 60, driveStop: 8, names: { ...DEFAULT_NAMES } }, trips: [], credits: [], checklist: {} };
+let D = structuredClone(DEFAULTS);
+const ls = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+const merge = (x) => { const d = structuredClone(DEFAULTS); if (!x) return d; Object.assign(d, x); d.settings = { ...DEFAULTS.settings, ...(x.settings || {}) }; d.settings.names = { ...DEFAULT_NAMES, ...((x.settings || {}).names || {}) }; d.trips ||= []; d.credits ||= []; d.checklist ||= {}; return d; };
+
+async function api(path, opts = {}) {
+  const headers = { ...(opts.headers || {}) };
+  const pass = ls.get("travelur-pass"); if (pass) headers["x-travelur-pass"] = pass;
+  let r;
+  try { r = await fetch(path, { ...opts, headers }); } catch { throw new Error("Can't reach the internet right now."); }
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401 && j.error === "passcode") throw new Error("Enter your household passcode in Settings.");
+  if (!r.ok) { const e = new Error(j.error || "Something went wrong."); e.quota = j.quota; throw e; }
+  return j;
+}
+let saveT;
+function save() {
+  ls.set("travelur-data", D);
+  clearTimeout(saveT);
+  saveT = setTimeout(() => api("/api/data", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(D) }).catch(() => toast("Saved on this phone. Will sync when online.")), 400);
+}
+async function load() {
+  D = merge(ls.get("travelur-data"));
+  try { const remote = await api("/api/data"); if (remote && remote.savedAt && (!D.savedAt || remote.savedAt >= D.savedAt)) { D = merge(remote); ls.set("travelur-data", D); } } catch {}
+  applyNames();
+}
+function applyNames() { document.querySelectorAll("[data-name]").forEach((el) => (el.textContent = D.settings.names[el.dataset.name] || DEFAULT_NAMES[el.dataset.name])); }
+
+function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.remove("hide"); clearTimeout(el._t); el._t = setTimeout(() => el.classList.add("hide"), 3200); }
+const loading = (t) => `<div class="msg" role="status"><span class="spin" style="border-top-color:var(--sun);vertical-align:middle"></span> &nbsp;${esc(t)}</div>`;
+const errBox = (e, extra = "") => `<div class="msg err" role="alert"><b>${esc(e.message)}</b>${extra}</div>`;
+
+// ---------- routing ----------
+const VIEWS = ["home", "compare", "flights", "hotels", "help", "trips", "settings"];
+function route() {
+  const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "home";
+  document.querySelectorAll("[data-view]").forEach((el) => el.classList.toggle("hide", el.id !== "v-" + v));
+  $("#backBtn").classList.toggle("hide", v === "home");
+  if (v === "trips") renderTrips();
+  if (v === "settings") fillSettings();
+  if (v === "help") renderChecklist();
+  window.scrollTo(0, 0);
+}
+addEventListener("hashchange", route);
+$("#backBtn").onclick = () => (location.hash = "home");
+
+// default dates
+const t0 = new Date(); const a = new Date(t0); a.setDate(a.getDate() + 21); const b = new Date(t0); b.setDate(b.getDate() + 25);
+for (const [o, r] of [["#cOut", "#cRet"], ["#fOut", "#fRet"], ["#hIn", "#hOut"]]) { $(o).value = ymd(a); $(r).value = ymd(b); $(o).min = ymd(t0); $(r).min = ymd(t0); }
+$("#cDest").addEventListener("input", (e) => { const c = codeFor(e.target.value); if (c) $("#cCode").value = c; });
+
+// ---------- flights ----------
+function flightCard(f, from, to, out, ret) {
+  const legs = f.legs.map((l) => `${esc(l.from)} ${esc((l.fromTime || "").slice(11))} → ${esc(l.to)} ${esc((l.toTime || "").slice(11))}`).join(" · ");
+  const air = f.airlines.join(" + ");
+  const site = airlineUrl(air);
+  const lay = f.layovers[0] ? ` · change in ${esc(f.layovers[0].id)} (${dur(f.layovers[0].minutes)})` : "";
+  const basic = f.legs.some((l) => l.extensions.some((x) => /basic economy/i.test(x)));
+  return `<article class="card">
+    <div class="row"><div><b style="font-size:19px">${esc(air)}</b> &nbsp;<span class="tag ${f.stops ? "" : "ns"}">${f.stops ? "1 stop" : "Nonstop"}</span></div><div class="price">${money(f.price)}</div></div>
+    <div class="sub">${legs}</div>
+    <div class="sub">${dur(f.minutes)} outbound${lay}${basic ? ' · <span class="soon">May be basic economy: check seat selection</span>' : ""}</div>
+    <div class="links">${ext(L.gFlights(from, to, out, ret), "Book on Google Flights", "btn small")}${ext(L.xFlights(from, to, out, ret), "Check Expedia")}${site ? ext(site, `${air.split(" +")[0]} site`) : ""}</div>
+  </article>`;
+}
+$("#fOne").onchange = (e) => ($("#fRet").disabled = e.target.checked);
+$("#fForm").onsubmit = async (e) => {
+  e.preventDefault();
+  const from = codeFor($("#fFrom").value) || $("#fFrom").value.toUpperCase();
+  const to = codeFor($("#fTo").value);
+  const out = $("#fOut").value, ret = $("#fOne").checked ? "" : $("#fRet").value;
+  const box = $("#fOutBox");
+  if (!to) { box.innerHTML = errBox(new Error("I don't know that city's airport yet. Type the 3-letter airport code, like BOS.")); return; }
+  box.innerHTML = loading(`Searching every airline from ${from} to ${to}…`);
+  $("#fGo").disabled = true;
+  try {
+    const d = await api(`/api/flights?from=${from}&to=${to}&out=${out}${ret ? "&ret=" + ret : ""}`);
+    const ins = d.insights ? `<p class="sub">Google says prices right now are <b>${esc(d.insights.level || "typical")}</b>${d.insights.range ? ` (usual range ${money(d.insights.range[0])}–${money(d.insights.range[1])})` : ""}.</p>` : "";
+    box.innerHTML = d.results.length
+      ? `${ins}<p class="sub">Round-trip totals as shown on Google Flights. Times are local.${d._cached ? " Saved from a search in the last 12 hours." : ""}</p><div class="results">${d.results.slice(0, 15).map((f) => flightCard(f, from, to, out, ret)).join("")}</div>`
+      : `<div class="msg">No nonstop or 1-stop flights found for those dates. Try nearby dates.</div><div class="links">${ext(L.gFlights(from, to, out, ret), "Open Google Flights", "btn small")}</div>`;
+  } catch (err) {
+    box.innerHTML = errBox(err, `<div class="links">${ext(L.gFlights(from, to, out, ret), "Search Google Flights", "btn small")}${ext(L.xFlights(from, to, out, ret), "Search Expedia")}</div>`);
+  } finally { $("#fGo").disabled = false; }
+};
+
+// ---------- hotels ----------
+function hotelCard(h, q, i, o) {
+  return `<article class="card">
+    <div class="row"><div><b style="font-size:19px">${esc(h.name)}</b>${h.accessible ? ' &nbsp;<span class="tag ns">Lists accessible features</span>' : ""}</div><div class="price">${money(h.total ?? h.nightly * nights(i, o))}</div></div>
+    <div class="sub">${money(h.nightly)} a night${h.rating ? ` · rated ${esc(h.rating)} (${esc(h.reviews || 0)} reviews)` : ""}${h.stars ? ` · ${esc(h.stars)}-star` : ""}</div>
+    <div class="links">${h.link ? ext(h.link, "Hotel site", "btn small") : ""}${ext(L.gHotels(q, i, o), "Google Hotels")}${ext(L.xHotels(q, i, o), "Check Expedia")}</div>
+  </article>`;
+}
+async function getHotels(q, i, o) { return api(`/api/hotels?q=${encodeURIComponent(q)}&in=${i}&out=${o}`); }
+$("#hForm").onsubmit = async (e) => {
+  e.preventDefault();
+  const q = $("#hQ").value.trim(), i = $("#hIn").value, o = $("#hOut").value;
+  const box = $("#hOutBox");
+  box.innerHTML = loading(`Finding the cheapest hotels in ${q}…`);
+  $("#hGo").disabled = true;
+  try {
+    const d = await getHotels(q, i, o);
+    let list = d.results.slice();
+    if ($("#hAcc").checked) list.sort((x, y) => y.accessible - x.accessible);
+    box.innerHTML = list.length
+      ? `<p class="sub">${nights(i, o)} nights, totals before some local taxes. Call to confirm an accessible room.</p><div class="results">${list.slice(0, 15).map((h) => hotelCard(h, q, i, o)).join("")}</div>`
+      : `<div class="msg">No hotel prices found. Try the buttons below.</div><div class="links">${ext(L.gHotels(q, i, o), "Google Hotels", "btn small")}${ext(L.xHotels(q, i, o), "Expedia")}</div>`;
+  } catch (err) {
+    box.innerHTML = errBox(err, `<div class="links">${ext(L.gHotels(q, i, o), "Google Hotels", "btn small")}${ext(L.xHotels(q, i, o), "Expedia")}</div>`);
+  } finally { $("#hGo").disabled = false; }
+};
+
+// ---------- trip compare ----------
+let C = null; // current comparison
+const TAG = { live: '<span class="tag live">Live</span>', est: '<span class="tag est">Estimated</span>', you: '<span class="tag you">You entered</span>', tap: '<span class="tag est">Tap to check</span>' };
+
+async function runCompare(input, entered = {}) {
+  const S = D.settings;
+  const [fl, ho, dr] = await Promise.allSettled([
+    api(`/api/flights?from=${S.homeAirport}&to=${input.code}&out=${input.out}&ret=${input.ret}`),
+    getHotels(input.dest, input.out, input.ret),
+    api(`/api/drive?from=${encodeURIComponent(S.homeCity)}&to=${encodeURIComponent(input.dest)}`),
+  ]);
+  const res = { input, entered: { train: null, car: null, tolls: 0, ...entered }, at: Date.now() };
+  if (fl.status === "fulfilled") {
+    const r = fl.value.results; const ns = r.filter((f) => !f.stops).sort((x, y) => x.price - y.price);
+    const one = r.filter((f) => f.stops === 1).sort((x, y) => x.price - y.price);
+    res.flight = ns[0] || one[0] || null; res.flightAlt = ns[0] && one[0] && one[0].price < ns[0].price ? one[0] : null;
+  } else res.flightErr = fl.reason.message;
+  if (ho.status === "fulfilled") { const list = ho.value.results.slice().sort((x, y) => y.accessible - x.accessible || (x.total ?? 9e9) - (y.total ?? 9e9)); const acc = list.filter((h) => h.accessible); const cheapest = ho.value.results[0]; res.hotel = (acc[0] && cheapest && acc[0].total <= cheapest.total * 1.25 ? acc[0] : cheapest) || null; }
+  else res.hotelErr = ho.reason.message;
+  if (dr.status === "fulfilled") res.drive = dr.value; else res.driveErr = dr.reason.message;
+  return res;
+}
+
+function compute(r) {
+  const S = D.settings, i = r.input, n = nights(i.out, i.ret);
+  const hotelTotal = r.hotel ? r.hotel.total ?? r.hotel.nightly * n : null;
+  const carEst = n * S.carDaily;
+  const car = r.entered.car != null && r.entered.car !== "" ? { v: +r.entered.car, k: "you" } : { v: carEst, k: "est" };
+  const hotel = { v: hotelTotal, k: hotelTotal != null ? "live" : "tap" };
+  const fly = r.flight ? { v: r.flight.price, k: "live" } : { v: null, k: "tap" };
+  let gas = null, stop = { v: 0, k: "est" }, oneWayH = null;
+  if (r.drive) {
+    gas = { v: ((r.drive.miles * 2) / S.mpg) * S.gas, k: "est" };
+    oneWayH = r.drive.minutes / 60;
+    if (oneWayH > S.driveStop && r.hotel) stop = { v: 2 * (r.hotel.nightly ?? hotelTotal / n), k: "est" };
+  }
+  const tolls = { v: +r.entered.tolls || 0, k: r.entered.tolls ? "you" : "est" };
+  const train = r.entered.train != null && r.entered.train !== "" ? { v: +r.entered.train, k: "you" } : { v: null, k: "tap" };
+  const sum = (arr) => (arr.some((x) => x.v == null) ? null : arr.reduce((s, x) => s + x.v, 0));
+  const opts = {
+    fly: { total: sum([fly, hotel, car]), fly, hotel, car },
+    drive: { total: r.drive ? sum([gas, tolls, hotel, stop]) : null, gas, tolls, hotel, stop, oneWayH },
+    train: { total: sum([train, hotel, car]), train, hotel, car },
+  };
+  const ok = Object.entries(opts).filter(([, o]) => o.total != null).sort((x, y) => x[1].total - y[1].total);
+  return { opts, best: ok[0]?.[0] || null, n };
+}
+
+function li(label, item, detail = "", input = "") {
+  return `<div class="li"><span>${esc(label)} ${TAG[item.k]}</span><span class="v">${item.v == null ? "—" : money(item.v)}</span>${detail ? `<span class="d">${detail}</span>` : ""}${input}</div>`;
+}
+
+function renderCompare() {
+  const r = C, i = r.input, S = D.settings, { opts, best, n } = compute(r);
+  const N = S.names;
+  const fly = opts.fly, drv = opts.drive, trn = opts.train;
+  const fDetail = r.flight ? `${esc(r.flight.airlines.join(" + "))} · ${r.flight.stops ? "1 stop" : "nonstop"} · ${dur(r.flight.minutes)} each way${r.flightAlt ? ` · a 1-stop is ${money(r.flight.price - r.flightAlt.price)} cheaper` : ""}` : esc(r.flightErr || "No nonstop or 1-stop flights found.");
+  const hDetail = r.hotel ? `${esc(r.hotel.name)} · ${money(r.hotel.nightly)}/night × ${n}${r.hotel.accessible ? " · lists accessible features" : ""}` : esc(r.hotelErr || "No hotel prices found.");
+  const carIn = (id) => `<input id="${id}" type="number" inputmode="decimal" min="0" placeholder="Got a quote? Type the total" value="${r.entered.car ?? ""}" aria-label="Rental car quote total">`;
+  const carLinks = `<div class="links">${ext(L.kCars(i.dest, i.out, i.ret), "Kayak cars")}${ext(L.xCars(i.dest, i.out, i.ret), "Expedia cars")}</div>`;
+  const card = (key, title, o, body, time, note, links) => `<section class="opt ${best === key ? "best" : ""}" aria-label="${esc(title)}">
+      <h3>${esc(title)} ${best === key ? '<span class="badge">Cheapest</span>' : ""}</h3>
+      ${body}
+      <div class="total"><span class="sub">Total for 2<br>${time}</span><b>${o.total == null ? "—" : money(o.total)}</b></div>
+      ${links}
+      <div class="note">${note}</div>
+    </section>`;
+  const order = ["fly", "drive", "train"];
+  const maxT = Math.max(...order.map((k) => opts[k].total || 0)) || 1;
+  const bars = order.filter((k) => opts[k].total != null).map((k) => `<div class="bar ${best === k ? "best" : ""}"><span>${{ fly: "Fly", drive: "Drive", train: "Train" }[k]}</span><div style="width:${((opts[k].total / maxT) * 100).toFixed(1)}%"></div><span>${money(opts[k].total)}</span></div>`).join("");
+
+  $("#cOutBox").innerHTML = `
+    <div class="row" style="margin-top:22px"><h2 style="font-size:26px;margin:0">${esc(i.dest)}</h2><span class="sub">${niceDate(i.out)} – ${niceDate(i.ret)} · ${n} night${n > 1 ? "s" : ""}</span></div>
+    ${best ? `<p style="margin:6px 0 0"><b>${{ fly: "Flying", drive: "Driving", train: "The train" }[best]}</b> is cheapest right now${opts.train.total == null ? " (train not counted until you type its fare)" : ""}.</p>` : ""}
+    <div class="bars">${bars}</div>
+    <div class="opts">
+      ${card("fly", "Fly + hotel + car", fly,
+        li(`Flights from ${S.homeAirport} (${N.farescout})`, fly.fly, fDetail) + li(`Hotel (${N.stayfinder})`, fly.hotel, hDetail) + li(`Rental car (${N.roadplanner})`, fly.car, fly.car.k === "est" ? `${n} days × ${money(S.carDaily)}` : "", carIn("inCarF")),
+        r.flight ? `about ${dur(r.flight.minutes + 150)} door to door` : "",
+        `${N.accessally}: book regular economy, then call the airline to request wheelchair assistance and seats together near the front.`,
+        `<div class="links">${ext(L.gFlights(S.homeAirport, i.code, i.out, i.ret), "Flights on Google", "btn small")}${ext(L.xFlights(S.homeAirport, i.code, i.out, i.ret), "Expedia")}</div>${carLinks}`)}
+      ${card("drive", "Drive + hotel", drv,
+        (r.drive ? li(`Gas, round trip (${N.roadplanner})`, drv.gas, `${Math.round(r.drive.miles * 2).toLocaleString()} miles ÷ ${S.mpg} mpg × $${(+S.gas).toFixed(2)}/gal`) : li("Gas", { v: null, k: "tap" }, esc(r.driveErr || "Couldn't map the drive."))) +
+        li("Tolls, round trip", drv.tolls, "", `<input id="inTolls" type="number" inputmode="decimal" min="0" placeholder="Tolls (optional)" value="${r.entered.tolls || ""}" aria-label="Tolls">`) +
+        li(`Hotel (${N.stayfinder})`, drv.hotel, hDetail) +
+        (drv.stop.v ? li("Overnight stop each way", drv.stop, `Drive is over ${S.driveStop} hours, so one hotel night each way`) : ""),
+        r.drive ? `${dur(r.drive.minutes)} driving each way` : "",
+        "Door to door in our own car. Plan accessible rest stops about every 2 hours.",
+        r.drive ? `<div class="links">${ext(L.gMaps(S.homeCity, i.dest), "Directions", "btn small")}</div>` : "")}
+      ${card("train", "Train + hotel + car", trn,
+        li("Amtrak for 2 (with discounts)", trn.train, "Pick <b>Passenger with Disability</b> for her and <b>Companion</b> for you: 10% off each.", `<input id="inTrain" type="number" inputmode="decimal" min="0" placeholder="Type the Amtrak total" value="${r.entered.train ?? ""}" aria-label="Amtrak fare total">`) +
+        li(`Hotel (${N.stayfinder})`, trn.hotel, hDetail) + li(`Rental car (${N.roadplanner})`, trn.car, trn.car.k === "est" ? `${n} days × ${money(S.carDaily)}` : "", carIn("inCarT")),
+        "Check times on Amtrak",
+        "Amtrak has accessible seating on every train. Request station wheelchair help when you book.",
+        `<div class="links">${ext(L.amtrak(), "Check Amtrak fares", "btn small")}</div>${carLinks}`)}
+    </div>
+    <p class="hint">Live = today's prices. Estimated = Travelur's math. You entered = your numbers. Prices change, so confirm before booking.</p>
+    <p class="links"><button class="btn" id="saveTrip" type="button">${r.tripId ? "Update saved trip" : "Save this trip"}</button></p>`;
+
+  const bind = (id, key) => { const el = $("#" + id); if (!el) return; el.onchange = () => { r.entered[key] = el.value === "" ? null : el.value; if (key === "car") { r.entered.car = el.value === "" ? null : el.value; } renderCompare(); }; };
+  bind("inCarF", "car"); bind("inCarT", "car"); bind("inTolls", "tolls"); bind("inTrain", "train");
+  $("#saveTrip").onclick = () => saveTrip(r);
+}
+
+$("#cmpForm").onsubmit = async (e) => {
+  e.preventDefault();
+  const dest = $("#cDest").value.trim(), code = ($("#cCode").value || codeFor(dest)).toUpperCase().replace(/\s/g, "");
+  const out = $("#cOut").value, ret = $("#cRet").value;
+  if (!/^[A-Z]{3}(,[A-Z]{3})*$/.test(code)) { $("#cOutBox").innerHTML = errBox(new Error("Type the destination's 3-letter airport code, like BOS.")); return; }
+  if (ret <= out) { $("#cOutBox").innerHTML = errBox(new Error("The come-home date needs to be after the leave date.")); return; }
+  $("#cOutBox").innerHTML = loading("Checking flights, hotels and the drive…");
+  $("#cGo").disabled = true;
+  try { C = await runCompare({ dest, code, out, ret }); renderCompare(); }
+  catch (err) { $("#cOutBox").innerHTML = errBox(err); }
+  finally { $("#cGo").disabled = false; }
+};
+
+function saveTrip(r) {
+  const c = compute(r);
+  const snap = { fly: c.opts.fly.total, drive: c.opts.drive.total, train: c.opts.train.total, best: c.best, at: Date.now() };
+  if (r.tripId) {
+    const t = D.trips.find((x) => x.id === r.tripId);
+    if (t) { t.entered = r.entered; t.history.push(snap); }
+  } else {
+    r.tripId = "t" + Date.now();
+    D.trips.unshift({ id: r.tripId, input: r.input, entered: r.entered, history: [snap], vault: "" });
+  }
+  save(); toast("Trip saved to Our Trips."); renderCompare();
+}
+
+// ---------- trips & credits ----------
+function daysUntil(s) { return Math.round((parseYmd(s) - parseYmd(ymd(new Date()))) / 864e5); }
+function renderCredits() {
+  const list = D.credits.slice().sort((x, y) => (x.exp || "9999").localeCompare(y.exp || "9999"));
+  const total = list.reduce((s, c) => s + (+c.amt || 0), 0);
+  $("#creditList").innerHTML = list.length
+    ? `<p class="sub">Total available: <b>${money(total)}</b></p>` + list.map((c) => {
+        const d = c.exp ? daysUntil(c.exp) : null;
+        const when = c.exp ? (d < 0 ? `<span class="past">Expired ${niceDate(c.exp)}</span>` : d <= 60 ? `<span class="soon">Expires ${niceDate(c.exp)} (${d} days)</span>` : `Expires ${niceDate(c.exp)}`) : "No expiration entered";
+        return `<div class="card credit"><div><b style="font-size:19px">${esc(c.where)}</b>${c.who ? ` · ${esc(c.who)}` : ""}<div class="sub">${when}${c.note ? ` · ${esc(c.note)}` : ""}</div></div><div class="amt">${money(+c.amt)}</div>
+          <div class="acts" style="grid-column:1/-1"><button class="btn ghost small" data-edit="${esc(c.id)}">Edit</button><button class="btn ghost small" data-del="${esc(c.id)}">Used it / remove</button></div></div>`;
+      }).join("")
+    : `<p class="sub">No credits yet. Add your Expedia and JetBlue credits so you never lose them.</p>`;
+  $("#creditList").querySelectorAll("[data-del]").forEach((b) => (b.onclick = () => { const c = D.credits.find((x) => x.id === b.dataset.del); if (!c) return; D.credits = D.credits.filter((x) => x !== c); save(); renderCredits(); toast(`Removed ${c.where} credit.`); }));
+  $("#creditList").querySelectorAll("[data-edit]").forEach((b) => (b.onclick = () => { const c = D.credits.find((x) => x.id === b.dataset.edit); if (!c) return; $("#crId").value = c.id; $("#crWhere").value = c.where; $("#crAmt").value = c.amt; $("#crExp").value = c.exp || ""; $("#crWho").value = c.who || ""; $("#crNote").value = c.note || ""; $("#creditDetails").open = true; $("#crCancel").classList.remove("hide"); $("#creditSummary").textContent = "Edit credit"; $("#crAmt").focus(); }));
+}
+function resetCreditForm() { $("#crForm").reset(); $("#crId").value = ""; $("#crCancel").classList.add("hide"); $("#creditSummary").textContent = "+ Add a credit"; }
+$("#crCancel").onclick = resetCreditForm;
+$("#crForm").onsubmit = (e) => {
+  e.preventDefault();
+  const c = { id: $("#crId").value || "c" + Date.now(), where: $("#crWhere").value, amt: $("#crAmt").value, exp: $("#crExp").value, who: $("#crWho").value.trim(), note: $("#crNote").value.trim() };
+  const i = D.credits.findIndex((x) => x.id === c.id);
+  if (i >= 0) D.credits[i] = c; else D.credits.push(c);
+  save(); resetCreditForm(); $("#creditDetails").open = false; renderCredits(); toast("Credit saved.");
+};
+
+function renderTrips() {
+  renderCredits();
+  const N = D.settings.names;
+  $("#tripList").innerHTML = D.trips.length ? D.trips.map((t) => {
+    const h = t.history, last = h[h.length - 1], prev = h.length > 1 ? h[h.length - 2] : null;
+    const diff = (k) => { if (!prev || prev[k] == null || last[k] == null) return ""; const d = last[k] - prev[k]; return d === 0 ? " (no change)" : ` <span class="${d < 0 ? "tag ns" : "soon"}">${d < 0 ? "▼" : "▲"} ${money(Math.abs(d))}</span>`; };
+    return `<article class="card">
+      <div class="row"><b style="font-size:20px">${esc(t.input.dest)}</b><span class="sub">${niceDate(t.input.out)} – ${niceDate(t.input.ret)}</span></div>
+      <div class="sub">Fly ${money(last.fly)}${diff("fly")} · Drive ${money(last.drive)}${diff("drive")} · Train ${money(last.train)}${diff("train")}</div>
+      <div class="sub">Last checked ${new Date(last.at).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</div>
+      <div class="acts"><button class="btn small" data-re="${esc(t.id)}">${esc(N.pricewatch)}: recheck prices</button><button class="btn ghost small" data-open="${esc(t.id)}">Open</button><button class="btn ghost small" data-rm="${esc(t.id)}">Delete</button></div>
+      <details style="margin-top:8px"><summary>${esc(N.tripvault)}: confirmations &amp; notes</summary><textarea data-vault="${esc(t.id)}" placeholder="Flight confirmation, hotel booking number, car rental number, Amtrak reservation, seat numbers…">${esc(t.vault || "")}</textarea></details>
+    </article>`;
+  }).join("") : `<p class="sub">No saved trips yet.</p>`;
+  const tl = $("#tripList");
+  tl.querySelectorAll("[data-vault]").forEach((el) => (el.onchange = () => { const t = D.trips.find((x) => x.id === el.dataset.vault); if (t) { t.vault = el.value; save(); toast("Notes saved."); } }));
+  tl.querySelectorAll("[data-rm]").forEach((b) => (b.onclick = () => { if (b.dataset.sure) { D.trips = D.trips.filter((x) => x.id !== b.dataset.rm); save(); renderTrips(); } else { b.dataset.sure = 1; b.textContent = "Tap again to delete"; } }));
+  const openTrip = async (id, recheck) => {
+    const t = D.trips.find((x) => x.id === id); if (!t) return;
+    location.hash = "compare";
+    $("#cDest").value = t.input.dest; $("#cCode").value = t.input.code; $("#cOut").value = t.input.out; $("#cRet").value = t.input.ret;
+    $("#cOutBox").innerHTML = loading("Rechecking prices…");
+    try { C = await runCompare(t.input, t.entered); C.tripId = t.id; renderCompare(); if (recheck) saveTrip(C); }
+    catch (err) { $("#cOutBox").innerHTML = errBox(err); }
+  };
+  tl.querySelectorAll("[data-re]").forEach((b) => (b.onclick = () => openTrip(b.dataset.re, true)));
+  tl.querySelectorAll("[data-open]").forEach((b) => (b.onclick = () => openTrip(b.dataset.open, false)));
+}
+
+// ---------- help checklist ----------
+const FLY_STEPS = ["Book regular economy (not basic) so we can pick seats together.", "Call the airline's accessibility desk right after booking. Use the script below.", "Request wheelchair assistance at departure, connections and arrival.", "Request adjoining seats near the front (rows 2–5 if possible).", "Call again 24–48 hours before the flight to confirm both requests.", "Get to the airport early and tell the check-in agent about the wheelchair request.", "At the gate, ask to preboard."];
+function renderChecklist() {
+  $("#flyList").innerHTML = FLY_STEPS.map((s, i) => `<li><label><input type="checkbox" data-step="${i}" ${D.checklist[i] ? "checked" : ""}><span>${esc(s)}</span></label></li>`).join("");
+  $("#flyList").querySelectorAll("input").forEach((el) => (el.onchange = () => { D.checklist[el.dataset.step] = el.checked; save(); }));
+}
+$("#flyReset").onclick = () => { D.checklist = {}; save(); renderChecklist(); };
+$("#copyScript").onclick = async () => { try { await navigator.clipboard.writeText($("#script").innerText); toast("Script copied."); } catch { toast("Press and hold the script to copy it."); } };
+
+// ---------- settings ----------
+function fillSettings() {
+  const S = D.settings;
+  $("#sAir").value = S.homeAirport; $("#sCity").value = S.homeCity; $("#sMpg").value = S.mpg; $("#sGas").value = S.gas; $("#sCar").value = S.carDaily; $("#sDrive").value = S.driveStop; $("#sPass").value = ls.get("travelur-pass") || "";
+  $("#nameFields").innerHTML = Object.keys(DEFAULT_NAMES).map((k) => `<div><label for="nm-${k}">${esc(NAME_ROLES[k])}</label><input id="nm-${k}" data-nm="${k}" value="${esc(S.names[k])}"></div>`).join("");
+  $("#quota").textContent = "Checking live searches left this month…";
+  api("/api/usage").then((u) => ($("#quota").textContent = u.left == null ? "" : `Live searches left this month: ${u.left} of 250. Repeat searches within 12 hours are free.`)).catch(() => ($("#quota").textContent = ""));
+}
+$("#sForm").onsubmit = (e) => {
+  e.preventDefault();
+  const S = D.settings;
+  S.homeAirport = ($("#sAir").value || "RDU").toUpperCase(); S.homeCity = $("#sCity").value || "Raleigh, NC";
+  S.mpg = +$("#sMpg").value || 31; S.gas = +$("#sGas").value || 3; S.carDaily = +$("#sCar").value || 60; S.driveStop = +$("#sDrive").value || 8;
+  document.querySelectorAll("[data-nm]").forEach((el) => (S.names[el.dataset.nm] = el.value.trim() || DEFAULT_NAMES[el.dataset.nm]));
+  ls.set("travelur-pass", $("#sPass").value || null);
+  save(); applyNames(); $("#fFrom").value = S.homeAirport; toast("Settings saved.");
+};
+
+// ---------- start ----------
+(async () => {
+  await load();
+  $("#fFrom").value = D.settings.homeAirport;
+  const soon = D.credits.filter((c) => c.exp && daysUntil(c.exp) >= 0 && daysUntil(c.exp) <= 60);
+  $("#homeNote").innerHTML = soon.length ? `<b class="soon">Heads up:</b> ${soon.length} travel credit${soon.length > 1 ? "s expire" : " expires"} within 60 days. <a href="#trips">See credits</a>.` : `Home base: ${esc(D.settings.homeCity)} · ${esc(D.settings.homeAirport)}`;
+  route();
+})();
+}
+</script>
+</body>
+</html>
