@@ -97,6 +97,13 @@ form.box,.box{background:var(--card);border-radius:18px;padding:18px;border:1px 
 label{display:block;font-weight:700;font-size:15px;margin-bottom:6px}
 input,select,textarea{width:100%;min-height:50px;border-radius:12px;border:2px solid var(--line);background:light-dark(#fff,#0f2532);color:var(--ink);padding:10px 12px}
 textarea{min-height:90px}
+input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;text-align:left}
+input::-webkit-date-and-time-value{text-align:left;margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:6px 12px;border-radius:12px;border:2px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;text-align:left;font-size:15px;line-height:1.25}
+.chip[aria-pressed=true]{border-color:var(--sun);background:light-dark(#fff1ec,#3a1f17)}
+.chip b{font-size:16px}
+.chip small{color:var(--mute);font-size:13px}
 input:focus,select:focus,textarea:focus{border-color:var(--sun);outline:none}
 .check{display:flex;align-items:center;gap:10px;font-weight:400;min-height:44px}
 .check input{width:24px;height:24px;min-height:0;accent-color:var(--sun)}
@@ -130,7 +137,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--sun);outline:none}
   <form class="box" id="cmpForm">
     <div class="grid two">
       <div><label for="cDest">Where to? (city, state)</label><input id="cDest" list="cityList" placeholder="Boston, MA" required autocomplete="off"></div>
-      <div><label for="cCode">Airport</label><input id="cCode" placeholder="BOS" maxlength="11" required autocapitalize="characters"><p class="hint">Filled in for you when we know the city.</p></div>
+      <div style="grid-column:1/-1"><label for="cCode">Fly into</label><input id="cCode" placeholder="Picked for you after you type the city" maxlength="15" required autocapitalize="characters" autocomplete="off"><p class="hint" id="cApHint">Type the city and state above and Travelur picks the closest, cheapest airports.</p><div class="chips" id="cApChips" role="group" aria-label="Airports to search"></div></div>
       <div><label for="cOut">Leave</label><input id="cOut" type="date" required></div>
       <div><label for="cRet">Come home</label><input id="cRet" type="date" required></div>
     </div>
@@ -416,7 +423,45 @@ $("#backBtn").onclick = () => (location.hash = "home");
 // default dates
 const t0 = new Date(); const a = new Date(t0); a.setDate(a.getDate() + 21); const b = new Date(t0); b.setDate(b.getDate() + 25);
 for (const [o, r] of [["#cOut", "#cRet"], ["#fOut", "#fRet"], ["#hIn", "#hOut"]]) { $(o).value = ymd(a); $(r).value = ymd(b); $(o).min = ymd(t0); $(r).min = ymd(t0); }
-$("#cDest").addEventListener("input", (e) => { const c = codeFor(e.target.value); if (c) $("#cCode").value = c; });
+// ---------- destination -> nearby airports ----------
+let apList = [], apTimer, apSeq = 0;
+const cityCode = (txt) => { const t = (txt || "").trim().toLowerCase(); const hit = CITIES.find(([c]) => c.toLowerCase() === t); return hit ? hit[1] : ""; };
+function renderApChips() {
+  const box = $("#cApChips"), on = $("#cCode").value.toUpperCase().split(",").map((x) => x.trim()).filter(Boolean);
+  box.innerHTML = apList.map((a) => `<button type="button" class="chip" data-ap="${esc(a.code)}" aria-pressed="${on.includes(a.code)}"><span>${on.includes(a.code) ? "✓" : "+"}</span><span><b>${esc(a.code)}</b> ${esc(a.city)}<br><small>about ${a.miles} mi away${a.large ? " · big airport, more flights" : ""}</small></span></button>`).join("");
+  box.querySelectorAll("[data-ap]").forEach((b) => (b.onclick = () => {
+    let cur = $("#cCode").value.toUpperCase().split(",").map((x) => x.trim()).filter(Boolean);
+    if (!cur.includes(b.dataset.ap) && cur.length >= 3) { toast("Up to 3 airports. Uncheck one first."); return; }
+    cur = cur.includes(b.dataset.ap) ? cur.filter((c) => c !== b.dataset.ap) : [...cur, b.dataset.ap];
+    $("#cCode").value = cur.join(","); renderApChips();
+  }));
+  if (apList.length) $("#cApHint").textContent = "Checked airports are all searched, and the cheapest flight wins. Tap to add or remove (up to 3).";
+}
+async function lookupAirports(dest) {
+  const seq = ++apSeq;
+  $("#cApHint").textContent = `Finding airports near ${dest}…`;
+  try {
+    const d = await api(`/api/airports?q=${encodeURIComponent(dest)}`);
+    if (seq !== apSeq) return;
+    apList = d.results || [];
+    $("#cCode").value = apList.filter((a) => a.pick).map((a) => a.code).join(",");
+    renderApChips();
+  } catch (err) {
+    if (seq !== apSeq) return;
+    apList = []; renderApChips();
+    $("#cApHint").textContent = `Couldn't find "${dest}" on the map. Check the spelling, or type the airport code (like BOS).`;
+  }
+}
+$("#cDest").addEventListener("input", (e) => {
+  const v = e.target.value.trim();
+  clearTimeout(apTimer); apSeq++;
+  apList = []; $("#cApChips").innerHTML = "";
+  $("#cCode").value = cityCode(v);
+  if (/,\s*[a-z]{2}$/i.test(v)) apTimer = setTimeout(() => lookupAirports(v), 600);
+  else $("#cApHint").textContent = v ? "Add the state, like \"Quakertown, PA\"." : "Type the city and state above and Travelur picks the closest, cheapest airports.";
+});
+$("#cDest").addEventListener("change", (e) => { const v = e.target.value.trim(); if (v.length > 2 && !apList.length) { clearTimeout(apTimer); lookupAirports(v); } });
+$("#cCode").addEventListener("input", renderApChips);
 
 // ---------- flights ----------
 function flightCard(f, from, to, out, ret) {
@@ -556,7 +601,9 @@ function renderCompare() {
   const r = C, i = r.input, S = D.settings, { opts, best, n } = compute(r);
   const N = S.names;
   const fly = opts.fly, drv = opts.drive, trn = opts.train;
-  const fDetail = r.flight ? `${esc(r.flight.airlines.join(" + "))} · ${r.flight.stops ? "1 stop" : "nonstop"} · leaves ${esc(niceTime(leaves(r.flight)) || "—")} · ${dur(r.flight.minutes)}${r.flightAlt ? ` · a 1-stop is ${money(r.flight.price - r.flightAlt.price)} cheaper` : ""}${r.flightEarly ? ` · an earlier ${esc(niceTime(leaves(r.flightEarly)))} flight is ${money(r.flight.price - r.flightEarly.price)} cheaper` : ""}${r.earlyOnly ? ` · <span class="soon">only flights before ${esc(niceTime(S.earliest))} found</span>` : ""}` : esc(r.flightErr || "No nonstop or 1-stop flights found.");
+  const landAt = r.flight ? (r.flight.legs.filter((l) => !r.flight.legs.some((m) => m.from === l.to && m !== l))[0] || r.flight.legs[r.flight.legs.length - 1] || {}).to : null;
+  const landInfo = landAt && (i.airports || []).find((x) => x.code === landAt);
+  const fDetail = r.flight ? `${esc(r.flight.airlines.join(" + "))} · ${r.flight.stops ? "1 stop" : "nonstop"} · leaves ${esc(niceTime(leaves(r.flight)) || "—")} · ${dur(r.flight.minutes)}${landAt && i.code.includes(",") ? ` · lands at <b>${esc(landAt)}</b>${landInfo ? ` (${esc(landInfo.city)}, about ${landInfo.miles} mi from ${esc(i.dest)})` : ""}` : ""}${r.flightAlt ? ` · a 1-stop is ${money(r.flight.price - r.flightAlt.price)} cheaper` : ""}${r.flightEarly ? ` · an earlier ${esc(niceTime(leaves(r.flightEarly)))} flight is ${money(r.flight.price - r.flightEarly.price)} cheaper` : ""}${r.earlyOnly ? ` · <span class="soon">only flights before ${esc(niceTime(S.earliest))} found</span>` : ""}` : esc(r.flightErr || "No nonstop or 1-stop flights found.");
   const ap = fly.airport, apName = S.homeAirport;
   const parkTxt = ap.mode === "psf"
     ? `Park, sleep &amp; fly: one hotel night near ${esc(apName)} with parking and the shuttle (${money(ap.parkCost)})${ap.earlyDep ? ` because the flight leaves before ${esc(niceTime(S.psfBefore))}` : ""}`
@@ -613,11 +660,12 @@ $("#cmpForm").onsubmit = async (e) => {
   e.preventDefault();
   const dest = $("#cDest").value.trim(), code = ($("#cCode").value || codeFor(dest)).toUpperCase().replace(/\s/g, "");
   const out = $("#cOut").value, ret = $("#cRet").value;
-  if (!/^[A-Z]{3}(,[A-Z]{3})*$/.test(code)) { $("#cOutBox").innerHTML = errBox(new Error("Type the destination's 3-letter airport code, like BOS.")); return; }
+  if (!/^[A-Z]{3}(,[A-Z]{3})*$/.test(code)) { $("#cOutBox").innerHTML = errBox(new Error(apSeq && !apList.length && $("#cApHint").textContent.startsWith("Finding") ? "Still finding airports. Try again in a second." : "Pick at least one airport to fly into, or type its 3-letter code (like BOS).")); return; }
   if (ret <= out) { $("#cOutBox").innerHTML = errBox(new Error("The come-home date needs to be after the leave date.")); return; }
   $("#cOutBox").innerHTML = loading("Checking flights, hotels and the drive…");
   $("#cGo").disabled = true;
-  try { C = await runCompare({ dest, code, out, ret }); renderCompare(); }
+  const airports = apList.filter((x) => code.split(",").includes(x.code)).map(({ code, city, miles }) => ({ code, city, miles }));
+  try { C = await runCompare({ dest, code, out, ret, airports }); renderCompare(); }
   catch (err) { $("#cOutBox").innerHTML = errBox(err); }
   finally { $("#cGo").disabled = false; }
 };
@@ -681,7 +729,7 @@ function renderTrips() {
   const openTrip = async (id, recheck) => {
     const t = D.trips.find((x) => x.id === id); if (!t) return;
     location.hash = "compare";
-    $("#cDest").value = t.input.dest; $("#cCode").value = t.input.code; $("#cOut").value = t.input.out; $("#cRet").value = t.input.ret;
+    $("#cDest").value = t.input.dest; $("#cCode").value = t.input.code; apList = (t.input.airports || []).map((x) => ({ ...x, large: false })); renderApChips(); $("#cOut").value = t.input.out; $("#cRet").value = t.input.ret;
     $("#cOutBox").innerHTML = loading("Rechecking prices…");
     try { C = await runCompare(t.input, t.entered); C.tripId = t.id; renderCompare(); if (recheck) saveTrip(C); }
     catch (err) { $("#cOutBox").innerHTML = errBox(err); }
