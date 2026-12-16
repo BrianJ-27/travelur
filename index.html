@@ -285,8 +285,17 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 <main id="v-settings" data-view class="hide"><div class="wrap page">
   <h1>Settings</h1>
   <form class="box grid two" id="sForm">
-    <div><label for="sAir">Home airport</label><input id="sAir" maxlength="3" autocapitalize="characters"></div>
-    <div><label for="sCity">Home city (for driving)</label><input id="sCity"></div>
+    <div style="grid-column:1/-1"><h3 style="margin:0">Home &amp; airport</h3></div>
+    <div><label for="sCity">Where we live</label><input id="sCity" placeholder="Greenville, NC"><p class="hint">Road trips and the drive to the airport start here.</p></div>
+    <div><label for="sAir">Airport we fly from</label><input id="sAir" maxlength="3" autocapitalize="characters" placeholder="RDU"><p class="hint">3-letter code. Every flight search starts here.</p></div>
+    <div style="grid-column:1/-1"><h3 style="margin:8px 0 0">Parking at the airport</h3><p class="hint">Travelur adds the drive to the airport and parking to every "Fly" total.</p></div>
+    <div><label for="sPark">Where we park</label><select id="sPark"><option value="auto">Let Travelur decide</option><option value="lot">Hotel lot + shuttle (no stay)</option><option value="psf">Park, sleep &amp; fly (stay the night before)</option><option value="rdu">Airport Economy lot</option></select><p class="hint">"Let Travelur decide" books a night near the airport only for early flights, and uses the cheaper lot otherwise.</p></div>
+    <div id="psfBeforeWrap"><label for="sPsfBefore">Stay the night before if the flight leaves before</label><input id="sPsfBefore" type="time" step="900"><p class="hint">Saves a very early drive from home.</p></div>
+    <div><label for="sLot">Hotel lot price per day ($)</label><input id="sLot" type="number" step="0.01" inputmode="decimal"><p class="hint">Hotels near RDU charge about $8–12 a day with a free shuttle. <a href="https://parksleepfly.com/rdu/airport-parking" target="_blank" rel="noopener">Compare lots</a></p></div>
+    <div><label for="sEco">Airport Economy lot price per day ($)</label><input id="sEco" type="number" step="0.01" inputmode="decimal"><p class="hint"><a href="https://www.rdu.com/parking/" target="_blank" rel="noopener">Check RDU's current rate</a></p></div>
+    <div><label for="sPsf">Park, sleep &amp; fly package ($)</label><input id="sPsf" type="number" step="1" inputmode="decimal"><p class="hint">One hotel night with parking for your whole trip and the shuttle. A starting guess: <a href="https://parksleepfly.com/rdu/airport-parking" target="_blank" rel="noopener">look up a real price</a> and type it here. Ask if the shuttle fits her wheelchair.</p></div>
+    <div><label for="sEarly">Earliest flight we like</label><input id="sEarly" type="time" step="900"><p class="hint">Flights leaving earlier are marked, and the trip planner picks a later one when it can.</p></div>
+    <div style="grid-column:1/-1"><h3 style="margin:8px 0 0">Car &amp; costs</h3></div>
     <div><label for="sMpg">Car highway MPG</label><input id="sMpg" type="number" step="0.1" inputmode="decimal"><p class="hint">2025 Subaru Legacy Sport: EPA 31 highway.</p></div>
     <div><label for="sGas">Gas price per gallon ($)</label><input id="sGas" type="number" step="0.01" inputmode="decimal"><p class="hint"><a href="https://gasprices.aaa.com/">Check today's average on AAA</a></p></div>
     <div><label for="sCar">Rental car estimate per day ($)</label><input id="sCar" type="number" step="1" inputmode="decimal"></div>
@@ -316,6 +325,11 @@ const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate(
 const parseYmd = (s) => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
 const mdy = (s) => { const [y, m, d] = s.split("-"); return `${m}/${d}/${y}`; };
 const nights = (a, b) => Math.max(1, Math.round((parseYmd(b) - parseYmd(a)) / 864e5));
+const toMin = (t) => { const m = /(\d{1,2}):(\d{2})/.exec(t || ""); return m ? +m[1] * 60 + +m[2] : null; };
+const niceTime = (t) => { const m = toMin(t); if (m == null) return ""; const h = Math.floor(m / 60), mm = pad(m % 60); return `${h % 12 || 12}:${mm} ${h < 12 ? "AM" : "PM"}`; };
+const leaves = (f) => (f?.legs?.[0]?.fromTime || "").slice(11);
+const AIRPORT_PLACES = { RDU: "Raleigh-Durham International Airport", PGV: "Pitt-Greenville Airport", CLT: "Charlotte Douglas International Airport", ORF: "Norfolk International Airport" };
+const airportPlace = (code) => AIRPORT_PLACES[code] || `${code} airport`;
 const niceDate = (s) => parseYmd(s).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
 
 // ---------- city -> airport helper ----------
@@ -350,10 +364,13 @@ const ext = (href, label, cls = "btn ghost small") => `<a class="${cls}" href="$
 // ---------- household data ----------
 const DEFAULT_NAMES = { travelur: "Travelur", farescout: "FareScout", stayfinder: "StayFinder", roadplanner: "RoadPlanner", accessally: "AccessAlly", creditkeeper: "CreditKeeper", pricewatch: "PriceWatch", tripvault: "TripVault" };
 const NAME_ROLES = { travelur: "The whole app", farescout: "Flights", stayfinder: "Hotels", roadplanner: "Driving & rental cars", accessally: "Discounts & accessibility", creditkeeper: "Travel credits", pricewatch: "Price changes", tripvault: "Bookings & confirmations" };
-const DEFAULTS = { settings: { homeAirport: "RDU", homeCity: "Raleigh, NC", mpg: 31, gas: 3.0, carDaily: 60, driveStop: 8, names: { ...DEFAULT_NAMES } }, trips: [], credits: [], checklist: {} };
+const DEFAULTS = { settings: { homeAirport: "RDU", homeCity: "Greenville, NC", park: "auto", psfBefore: "10:00", earliest: "08:00", lotDaily: 10, ecoDaily: 14.5, psfPrice: 150, v: 2, mpg: 31, gas: 3.0, carDaily: 60, driveStop: 8, names: { ...DEFAULT_NAMES } }, trips: [], credits: [], checklist: {} };
 let D = structuredClone(DEFAULTS);
 const ls = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
-const merge = (x) => { const d = structuredClone(DEFAULTS); if (!x) return d; Object.assign(d, x); d.settings = { ...DEFAULTS.settings, ...(x.settings || {}) }; d.settings.names = { ...DEFAULT_NAMES, ...((x.settings || {}).names || {}) }; d.trips ||= []; d.credits ||= []; d.checklist ||= {}; return d; };
+const merge = (x) => { const d = structuredClone(DEFAULTS); if (!x) return d; Object.assign(d, x); d.settings = { ...DEFAULTS.settings, ...(x.settings || {}) }; d.settings.names = { ...DEFAULT_NAMES, ...((x.settings || {}).names || {}) }; d.trips ||= []; d.credits ||= []; d.checklist ||= {};
+  // One-time update: we live in Greenville and fly from RDU.
+  if (!(x.settings || {}).v) { if (!x.settings?.homeCity || /^raleigh/i.test(x.settings.homeCity)) d.settings.homeCity = "Greenville, NC"; d.settings.v = 2; }
+  return d; };
 
 async function api(path, opts = {}) {
   const headers = { ...(opts.headers || {}) };
@@ -408,8 +425,9 @@ function flightCard(f, from, to, out, ret) {
   const site = airlineUrl(air);
   const lay = f.layovers[0] ? ` · change in ${esc(f.layovers[0].id)} (${dur(f.layovers[0].minutes)})` : "";
   const basic = f.legs.some((l) => l.extensions.some((x) => /basic economy/i.test(x)));
+  const early = toMin(leaves(f)) != null && toMin(leaves(f)) < toMin(D.settings.earliest);
   return `<article class="card">
-    <div class="row"><div><b style="font-size:19px">${esc(air)}</b> &nbsp;<span class="tag ${f.stops ? "" : "ns"}">${f.stops ? "1 stop" : "Nonstop"}</span></div><div class="price">${money(f.price)}</div></div>
+    <div class="row"><div><b style="font-size:19px">${esc(air)}</b> &nbsp;<span class="tag ${f.stops ? "" : "ns"}">${f.stops ? "1 stop" : "Nonstop"}</span>${early ? ` <span class="tag est">Leaves before ${esc(niceTime(D.settings.earliest))}</span>` : ""}</div><div class="price">${money(f.price)}</div></div>
     <div class="sub">${legs}</div>
     <div class="sub">${dur(f.minutes)} outbound${lay}${basic ? ' · <span class="soon">May be basic economy: check seat selection</span>' : ""}</div>
     <div class="links">${ext(L.gFlights(from, to, out, ret), "Book on Google Flights", "btn small")}${ext(L.xFlights(from, to, out, ret), "Check Expedia")}${site ? ext(site, `${air.split(" +")[0]} site`) : ""}</div>
@@ -469,20 +487,30 @@ const TAG = { live: '<span class="tag live">Live</span>', est: '<span class="tag
 
 async function runCompare(input, entered = {}) {
   const S = D.settings;
-  const [fl, ho, dr] = await Promise.allSettled([
+  const [fl, ho, dr, ap] = await Promise.allSettled([
     api(`/api/flights?from=${S.homeAirport}&to=${input.code}&out=${input.out}&ret=${input.ret}`),
     getHotels(input.dest, input.out, input.ret),
     api(`/api/drive?from=${encodeURIComponent(S.homeCity)}&to=${encodeURIComponent(input.dest)}`),
+    api(`/api/drive?from=${encodeURIComponent(S.homeCity)}&to=${encodeURIComponent(airportPlace(S.homeAirport))}`),
   ]);
   const res = { input, entered: { train: null, car: null, tolls: 0, ...entered }, at: Date.now() };
   if (fl.status === "fulfilled") {
-    const r = fl.value.results; const ns = r.filter((f) => !f.stops).sort((x, y) => x.price - y.price);
-    const one = r.filter((f) => f.stops === 1).sort((x, y) => x.price - y.price);
-    res.flight = ns[0] || one[0] || null; res.flightAlt = ns[0] && one[0] && one[0].price < ns[0].price ? one[0] : null;
+    const all = fl.value.results, eMin = toMin(S.earliest);
+    const okTime = (f) => eMin == null || toMin(leaves(f)) == null || toMin(leaves(f)) >= eMin;
+    const pick = (r) => {
+      const ns = r.filter((f) => !f.stops).sort((x, y) => x.price - y.price);
+      const one = r.filter((f) => f.stops === 1).sort((x, y) => x.price - y.price);
+      return { best: ns[0] || one[0] || null, alt: ns[0] && one[0] && one[0].price < ns[0].price ? one[0] : null };
+    };
+    const later = pick(all.filter(okTime)), any = pick(all);
+    res.flight = later.best || any.best; res.flightAlt = later.best ? later.alt : any.alt;
+    res.earlyOnly = !later.best && !!any.best;
+    if (later.best && any.best && any.best.price < later.best.price) res.flightEarly = any.best;
   } else res.flightErr = fl.reason.message;
   if (ho.status === "fulfilled") { const list = ho.value.results.slice().sort((x, y) => y.accessible - x.accessible || (x.total ?? 9e9) - (y.total ?? 9e9)); const acc = list.filter((h) => h.accessible); const cheapest = ho.value.results[0]; res.hotel = (acc[0] && cheapest && acc[0].total <= cheapest.total * 1.25 ? acc[0] : cheapest) || null; }
   else res.hotelErr = ho.reason.message;
   if (dr.status === "fulfilled") res.drive = dr.value; else res.driveErr = dr.reason.message;
+  res.toAirport = ap.status === "fulfilled" ? ap.value : null;
   return res;
 }
 
@@ -493,6 +521,15 @@ function compute(r) {
   const car = r.entered.car != null && r.entered.car !== "" ? { v: +r.entered.car, k: "you" } : { v: carEst, k: "est" };
   const hotel = { v: hotelTotal, k: hotelTotal != null ? "live" : "tap" };
   const fly = r.flight ? { v: r.flight.price, k: "live" } : { v: null, k: "tap" };
+  // Getting to the airport: gas both ways + parking (or a park, sleep & fly night).
+  const apMiles = r.toAirport ? r.toAirport.miles : 100, apMin = r.toAirport ? r.toAirport.minutes : 100;
+  const apGas = ((apMiles * 2) / S.mpg) * S.gas, days = n + 1;
+  const dep = r.flight ? toMin(leaves(r.flight)) : null, cut = toMin(S.psfBefore);
+  const earlyDep = dep != null && cut != null && dep < cut;
+  let mode = S.park || "auto";
+  if (mode === "auto") mode = earlyDep ? "psf" : (+S.lotDaily <= +S.ecoDaily ? "lot" : "rdu");
+  const parkCost = mode === "psf" ? +S.psfPrice || 0 : mode === "lot" ? (+S.lotDaily || 0) * days : (+S.ecoDaily || 0) * days;
+  const airport = { v: apGas + parkCost, k: "est", mode, parkCost, apGas, apMiles, apMin, days, earlyDep, dep };
   let gas = null, stop = { v: 0, k: "est" }, oneWayH = null;
   if (r.drive) {
     gas = { v: ((r.drive.miles * 2) / S.mpg) * S.gas, k: "est" };
@@ -503,7 +540,7 @@ function compute(r) {
   const train = r.entered.train != null && r.entered.train !== "" ? { v: +r.entered.train, k: "you" } : { v: null, k: "tap" };
   const sum = (arr) => (arr.some((x) => x.v == null) ? null : arr.reduce((s, x) => s + x.v, 0));
   const opts = {
-    fly: { total: sum([fly, hotel, car]), fly, hotel, car },
+    fly: { total: sum([fly, airport, hotel, car]), fly, airport, hotel, car },
     drive: { total: r.drive ? sum([gas, tolls, hotel, stop]) : null, gas, tolls, hotel, stop, oneWayH },
     train: { total: sum([train, hotel, car]), train, hotel, car },
   };
@@ -519,7 +556,12 @@ function renderCompare() {
   const r = C, i = r.input, S = D.settings, { opts, best, n } = compute(r);
   const N = S.names;
   const fly = opts.fly, drv = opts.drive, trn = opts.train;
-  const fDetail = r.flight ? `${esc(r.flight.airlines.join(" + "))} · ${r.flight.stops ? "1 stop" : "nonstop"} · ${dur(r.flight.minutes)} each way${r.flightAlt ? ` · a 1-stop is ${money(r.flight.price - r.flightAlt.price)} cheaper` : ""}` : esc(r.flightErr || "No nonstop or 1-stop flights found.");
+  const fDetail = r.flight ? `${esc(r.flight.airlines.join(" + "))} · ${r.flight.stops ? "1 stop" : "nonstop"} · leaves ${esc(niceTime(leaves(r.flight)) || "—")} · ${dur(r.flight.minutes)}${r.flightAlt ? ` · a 1-stop is ${money(r.flight.price - r.flightAlt.price)} cheaper` : ""}${r.flightEarly ? ` · an earlier ${esc(niceTime(leaves(r.flightEarly)))} flight is ${money(r.flight.price - r.flightEarly.price)} cheaper` : ""}${r.earlyOnly ? ` · <span class="soon">only flights before ${esc(niceTime(S.earliest))} found</span>` : ""}` : esc(r.flightErr || "No nonstop or 1-stop flights found.");
+  const ap = fly.airport, apName = S.homeAirport;
+  const parkTxt = ap.mode === "psf"
+    ? `Park, sleep &amp; fly: one hotel night near ${esc(apName)} with parking and the shuttle (${money(ap.parkCost)})${ap.earlyDep ? ` because the flight leaves before ${esc(niceTime(S.psfBefore))}` : ""}`
+    : ap.mode === "lot" ? `Hotel lot + free shuttle: ${ap.days} days × ${money(S.lotDaily)} (${money(ap.parkCost)})` : `${esc(apName)} Economy lot: ${ap.days} days × ${money(S.ecoDaily)} (${money(ap.parkCost)})`;
+  const aDetail = `Gas ${money(ap.apGas)} for ${Math.round(ap.apMiles * 2)} miles round trip from ${esc(S.homeCity)}${r.toAirport ? "" : " (rough guess)"} · ${parkTxt}`;
   const hDetail = r.hotel ? `${esc(r.hotel.name)} · ${money(r.hotel.nightly)}/night × ${n}${r.hotel.accessible ? " · lists accessible features" : ""}` : esc(r.hotelErr || "No hotel prices found.");
   const carIn = (id) => `<input id="${id}" type="number" inputmode="decimal" min="0" placeholder="Got a quote? Type the total" value="${r.entered.car ?? ""}" aria-label="Rental car quote total">`;
   const carLinks = `<div class="links">${ext(L.kCars(i.dest, i.out, i.ret), "Kayak cars")}${ext(L.xCars(i.dest, i.out, i.ret), "Expedia cars")}</div>`;
@@ -540,8 +582,8 @@ function renderCompare() {
     <div class="bars">${bars}</div>
     <div class="opts">
       ${card("fly", "Fly + hotel + car", fly,
-        li(`Flights from ${S.homeAirport} (${N.farescout})`, fly.fly, fDetail) + li(`Hotel (${N.stayfinder})`, fly.hotel, hDetail) + li(`Rental car (${N.roadplanner})`, fly.car, fly.car.k === "est" ? `${n} days × ${money(S.carDaily)}` : "", carIn("inCarF")),
-        r.flight ? `about ${dur(r.flight.minutes + 150)} door to door` : "",
+        li(`Flights from ${S.homeAirport} (${N.farescout})`, fly.fly, fDetail) + li(`Getting to ${S.homeAirport} & parking`, fly.airport, aDetail) + li(`Hotel (${N.stayfinder})`, fly.hotel, hDetail) + li(`Rental car (${N.roadplanner})`, fly.car, fly.car.k === "est" ? `${n} days × ${money(S.carDaily)}` : "", carIn("inCarF")),
+        r.flight ? `about ${dur(r.flight.minutes + 150 + (ap.mode === "psf" ? 15 : ap.apMin))} door to door${ap.mode === "psf" ? " (from the airport hotel)" : ""}` : "",
         `${N.accessally}: book regular economy, then call the airline to request wheelchair assistance and seats together near the front.`,
         `<div class="links">${ext(L.gFlights(S.homeAirport, i.code, i.out, i.ret), "Flights on Google", "btn small")}${ext(L.xFlights(S.homeAirport, i.code, i.out, i.ret), "Expedia")}</div>${carLinks}`)}
       ${card("drive", "Drive + hotel", drv,
@@ -660,7 +702,7 @@ $("#copyScript").onclick = async () => { try { await navigator.clipboard.writeTe
 // ---------- settings ----------
 function fillSettings() {
   const S = D.settings;
-  $("#sAir").value = S.homeAirport; $("#sCity").value = S.homeCity; $("#sMpg").value = S.mpg; $("#sGas").value = S.gas; $("#sCar").value = S.carDaily; $("#sDrive").value = S.driveStop; $("#sPass").value = ls.get("travelur-pass") || "";
+  $("#sAir").value = S.homeAirport; $("#sCity").value = S.homeCity; $("#sPark").value = S.park; $("#sPsfBefore").value = S.psfBefore; $("#sEarly").value = S.earliest; $("#sLot").value = S.lotDaily; $("#sEco").value = S.ecoDaily; $("#sPsf").value = S.psfPrice; $("#psfBeforeWrap").classList.toggle("hide", S.park !== "auto"); $("#sMpg").value = S.mpg; $("#sGas").value = S.gas; $("#sCar").value = S.carDaily; $("#sDrive").value = S.driveStop; $("#sPass").value = ls.get("travelur-pass") || "";
   $("#nameFields").innerHTML = Object.keys(DEFAULT_NAMES).map((k) => `<div><label for="nm-${k}">${esc(NAME_ROLES[k])}</label><input id="nm-${k}" data-nm="${k}" value="${esc(S.names[k])}"></div>`).join("");
   $("#quota").textContent = "Checking live searches left this month…";
   api("/api/usage").then((u) => ($("#quota").textContent = u.left == null ? "" : `Live searches left this month: ${u.left} of 250. Repeat searches within 12 hours are free.`)).catch(() => ($("#quota").textContent = ""));
@@ -668,12 +710,16 @@ function fillSettings() {
 $("#sForm").onsubmit = (e) => {
   e.preventDefault();
   const S = D.settings;
-  S.homeAirport = ($("#sAir").value || "RDU").toUpperCase(); S.homeCity = $("#sCity").value || "Raleigh, NC";
+  S.homeAirport = ($("#sAir").value || "RDU").toUpperCase(); S.homeCity = $("#sCity").value.trim() || "Greenville, NC";
+  S.park = $("#sPark").value || "auto"; S.psfBefore = $("#sPsfBefore").value || "10:00"; S.earliest = $("#sEarly").value || "08:00";
+  S.lotDaily = $("#sLot").value === "" ? 10 : +$("#sLot").value; S.ecoDaily = $("#sEco").value === "" ? 14.5 : +$("#sEco").value; S.psfPrice = $("#sPsf").value === "" ? 150 : +$("#sPsf").value;
   S.mpg = +$("#sMpg").value || 31; S.gas = +$("#sGas").value || 3; S.carDaily = +$("#sCar").value || 60; S.driveStop = +$("#sDrive").value || 8;
   document.querySelectorAll("[data-nm]").forEach((el) => (S.names[el.dataset.nm] = el.value.trim() || DEFAULT_NAMES[el.dataset.nm]));
   ls.set("travelur-pass", $("#sPass").value || null);
   save(); applyNames(); $("#fFrom").value = S.homeAirport; toast("Settings saved.");
 };
+
+$("#sPark").onchange = (e) => $("#psfBeforeWrap").classList.toggle("hide", e.target.value !== "auto");
 
 // ---------- start ----------
 (async () => {
