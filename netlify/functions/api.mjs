@@ -1,6 +1,7 @@
 // Travelur API: one function, several routes under /api/*
 // Secrets: SERPAPI_KEY (required), APP_PASSCODE (optional household passcode)
 import { getStore } from "@netlify/blobs";
+import { nearbyAirports } from "../lib/airports.mjs";
 
 const json = (data, status = 200) =>
   new Response(JSON.stringify(data), {
@@ -173,6 +174,16 @@ async function drive(url) {
   return json(data);
 }
 
+async function airports(url) {
+  const q = (url.searchParams.get("q") || "").trim().slice(0, 120);
+  if (q.length < 3) return json({ error: "Type a city and state." }, 400);
+  const data = await cached(`airports:${q.toLowerCase()}`, 24 * 90 * HOUR, async () => {
+    const g = await geocode(q);
+    return { place: g.name, results: nearbyAirports(g), fetchedAt: Date.now() };
+  });
+  return json(data);
+}
+
 async function household(req) {
   const store = getStore({ name: "household", consistency: "strong" });
   if (req.method === "GET") {
@@ -209,6 +220,7 @@ export default async (req) => {
     if (route === "flights") return await flights(url);
     if (route === "hotels") return await hotels(url);
     if (route === "drive") return await drive(url);
+    if (route === "airports") return await airports(url);
     if (route === "data") return await household(req);
     if (route === "usage") return await usage();
     return json({ error: "Not found" }, 404);
