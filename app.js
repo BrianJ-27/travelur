@@ -48,7 +48,7 @@ const ext = (href, label, cls = "btn ghost small") => `<a class="${cls}" href="$
 // ---------- household data ----------
 const DEFAULT_NAMES = { travelur: "Travelur", farescout: "FareScout", stayfinder: "StayFinder", roadplanner: "RoadPlanner", accessally: "AccessAlly", creditkeeper: "CreditKeeper", pricewatch: "PriceWatch", tripvault: "TripVault" };
 const NAME_ROLES = { travelur: "The whole app", farescout: "Flights", stayfinder: "Hotels", roadplanner: "Driving & rental cars", accessally: "Discounts & accessibility", creditkeeper: "Travel credits", pricewatch: "Price changes", tripvault: "Bookings & confirmations" };
-const DEFAULTS = { settings: { homeAirport: "RDU", homeCity: "Greenville, NC", park: "auto", psfBefore: "10:00", earliest: "08:00", lotDaily: 10, ecoDaily: 14.5, psfPrice: 150, likes: "Mexican, Peruvian, Thai, Vietnamese, Indian, Mediterranean", favs: "Chipotle, Tropical Smoothie, Cava, Alpaca", diet: "No gluten, no dairy, little or no meat", v: 2, mpg: 31, gas: 3.0, carDaily: 60, driveStop: 8, names: { ...DEFAULT_NAMES } }, trips: [], credits: [], checklist: {} };
+const DEFAULTS = { settings: { homeAirport: "RDU", homeCity: "Greenville, NC", park: "auto", psfBefore: "10:00", earliest: "08:00", lotDaily: 10, ecoDaily: 14.5, psfPrice: 150, minStars: 3, likes: "Mexican, Peruvian, Thai, Vietnamese, Indian, Mediterranean", favs: "Chipotle, Tropical Smoothie, Cava, Alpaca", diet: "No gluten, no dairy, little or no meat", v: 2, mpg: 31, gas: 3.0, carDaily: 60, driveStop: 8, names: { ...DEFAULT_NAMES } }, trips: [], credits: [], checklist: {} };
 let D = structuredClone(DEFAULTS);
 const ls = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 const merge = (x) => { const d = structuredClone(DEFAULTS); if (!x) return d; Object.assign(d, x); d.settings = { ...DEFAULTS.settings, ...(x.settings || {}) }; d.settings.names = { ...DEFAULT_NAMES, ...((x.settings || {}).names || {}) }; d.trips ||= []; d.credits ||= []; d.checklist ||= {};
@@ -185,7 +185,7 @@ function hotelCard(h, q, i, o) {
     <div class="links">${h.link ? ext(h.link, "Hotel site", "btn small") : ""}${ext(L.gHotels(q, i, o), "Google Hotels")}${ext(L.xHotels(q, i, o), "Check Expedia")}</div>
   </article>`;
 }
-async function getHotels(q, i, o) { return api(`/api/hotels?q=${encodeURIComponent(q)}&in=${i}&out=${o}`); }
+async function getHotels(q, i, o) { return api(`/api/hotels?q=${encodeURIComponent(q)}&in=${i}&out=${o}&stars=${+D.settings.minStars || 0}`); }
 $("#hForm").onsubmit = async (e) => {
   e.preventDefault();
   const q = $("#hQ").value.trim(), i = $("#hIn").value, o = $("#hOut").value;
@@ -197,7 +197,7 @@ $("#hForm").onsubmit = async (e) => {
     let list = d.results.slice();
     if ($("#hAcc").checked) list.sort((x, y) => y.accessible - x.accessible);
     box.innerHTML = list.length
-      ? `<p class="sub">${nights(i, o)} nights. Totals include taxes and fees when Google lists them. Call to confirm an accessible room.</p><div class="results">${list.slice(0, 15).map((h) => hotelCard(h, q, i, o)).join("")}</div>`
+      ? `<p class="sub">${nights(i, o)} nights${D.settings.minStars ? `, ${D.settings.minStars} stars and up, no motels` : ""}. Totals include taxes and fees when Google lists them. Call to confirm an accessible room.</p><div class="results">${list.slice(0, 15).map((h) => hotelCard(h, q, i, o)).join("")}</div>`
       : `<div class="msg">No hotel prices found. Try the buttons below.</div><div class="links">${ext(L.gHotels(q, i, o), "Google Hotels", "btn small")}${ext(L.xHotels(q, i, o), "Expedia")}</div>`;
   } catch (err) {
     box.innerHTML = errBox(err, `<div class="links">${ext(L.gHotels(q, i, o), "Google Hotels", "btn small")}${ext(L.xHotels(q, i, o), "Expedia")}</div>`);
@@ -374,7 +374,7 @@ function renderCompare() {
         `<div class="links">${ext(L.amtrak(), "Check Amtrak fares", "btn small")}</div>`)}
     </div>
     <section class="box" id="stay" style="margin-top:18px"><h3>Where to stay (${esc(N.stayfinder)})</h3>
-      ${r.hotelOpts.length ? `<p class="sub">Cheapest first. Tap one to use it in the totals above.</p><div class="picks">${r.hotelOpts.map((h, idx) => hotelPick(h, idx, r)).join("")}</div><p class="hint">Call the hotel to confirm an accessible room before you book.</p>` : `<div class="msg">${esc(r.hotelErr || "No hotel prices found.")}</div>`}
+      ${r.hotelOpts.length ? `<p class="sub">Cheapest first${S.minStars ? `, ${S.minStars} stars and up, no motels` : ""}. Tap one to use it in the totals above.</p><div class="picks">${r.hotelOpts.map((h, idx) => hotelPick(h, idx, r)).join("")}</div><p class="hint">Call the hotel to confirm an accessible room before you book.</p>` : `<div class="msg">${esc(r.hotelErr || "No hotel prices found.")}</div>`}
       <div class="links">${ext(L.gHotels(i.dest, i.out, i.ret), "More on Google Hotels")}${ext(L.xHotels(i.dest, i.out, i.ret), "Expedia hotels")}</div>
     </section>
     <section class="box" style="margin-top:18px"><h3>Places to eat</h3><div id="cEats"><p class="sub">Spots near ${esc(i.dest)} that fit your food needs, plus your go-to places.</p><p class="links"><button class="btn small" type="button" id="cEatsGo">Show places to eat</button></p></div></section>
@@ -522,7 +522,7 @@ $("#copyScript").onclick = async () => { try { await navigator.clipboard.writeTe
 // ---------- settings ----------
 function fillSettings() {
   const S = D.settings;
-  $("#sAir").value = S.homeAirport; $("#sCity").value = S.homeCity; $("#sPark").value = S.park; $("#sPsfBefore").value = S.psfBefore; $("#sEarly").value = S.earliest; $("#sLot").value = S.lotDaily; $("#sEco").value = S.ecoDaily; $("#sPsf").value = S.psfPrice; $("#sLikes").value = S.likes; $("#sFavs").value = S.favs; $("#sDiet").value = S.diet; $("#psfBeforeWrap").classList.toggle("hide", S.park !== "auto"); $("#sMpg").value = S.mpg; $("#sGas").value = S.gas; $("#sCar").value = S.carDaily; $("#sDrive").value = S.driveStop; $("#sPass").value = ls.get("travelur-pass") || "";
+  $("#sAir").value = S.homeAirport; $("#sCity").value = S.homeCity; $("#sPark").value = S.park; $("#sPsfBefore").value = S.psfBefore; $("#sEarly").value = S.earliest; $("#sLot").value = S.lotDaily; $("#sEco").value = S.ecoDaily; $("#sPsf").value = S.psfPrice; $("#sLikes").value = S.likes; $("#sStars").value = String(S.minStars ?? 3); $("#sFavs").value = S.favs; $("#sDiet").value = S.diet; $("#psfBeforeWrap").classList.toggle("hide", S.park !== "auto"); $("#sMpg").value = S.mpg; $("#sGas").value = S.gas; $("#sCar").value = S.carDaily; $("#sDrive").value = S.driveStop; $("#sPass").value = ls.get("travelur-pass") || "";
   $("#nameFields").innerHTML = Object.keys(DEFAULT_NAMES).map((k) => `<div><label for="nm-${k}">${esc(NAME_ROLES[k])}</label><input id="nm-${k}" data-nm="${k}" value="${esc(S.names[k])}"></div>`).join("");
   $("#quota").textContent = "Checking live searches left this month…";
   api("/api/usage").then((u) => ($("#quota").textContent = u.left == null ? "" : `Live searches left this month: ${u.left} of 250. Repeat searches within 12 hours are free.`)).catch(() => ($("#quota").textContent = ""));
@@ -533,7 +533,7 @@ $("#sForm").onsubmit = (e) => {
   S.homeAirport = ($("#sAir").value || "RDU").toUpperCase(); S.homeCity = $("#sCity").value.trim() || "Greenville, NC";
   S.park = $("#sPark").value || "auto"; S.psfBefore = $("#sPsfBefore").value || "10:00"; S.earliest = $("#sEarly").value || "08:00";
   S.lotDaily = $("#sLot").value === "" ? 10 : +$("#sLot").value; S.ecoDaily = $("#sEco").value === "" ? 14.5 : +$("#sEco").value; S.psfPrice = $("#sPsf").value === "" ? 150 : +$("#sPsf").value;
-  S.likes = $("#sLikes").value.trim() || DEFAULTS.settings.likes; S.favs = $("#sFavs").value.trim(); S.diet = $("#sDiet").value.trim() || DEFAULTS.settings.diet;
+  S.minStars = +$("#sStars").value; S.likes = $("#sLikes").value.trim() || DEFAULTS.settings.likes; S.favs = $("#sFavs").value.trim(); S.diet = $("#sDiet").value.trim() || DEFAULTS.settings.diet;
   S.mpg = +$("#sMpg").value || 31; S.gas = +$("#sGas").value || 3; S.carDaily = +$("#sCar").value || 60; S.driveStop = +$("#sDrive").value || 8;
   document.querySelectorAll("[data-nm]").forEach((el) => (S.names[el.dataset.nm] = el.value.trim() || DEFAULT_NAMES[el.dataset.nm]));
   ls.set("travelur-pass", $("#sPass").value || null);
