@@ -123,7 +123,9 @@ async function hotels(url) {
   const outD = url.searchParams.get("out");
   if (!q) return json({ error: "Type where you're staying." }, 400);
   if (!isDate(inD) || !isDate(outD)) return json({ error: "Pick check-in and check-out dates." }, 400);
-  const key = `hotels:${q.toLowerCase()}:${inD}:${outD}`;
+  const minStars = Math.min(5, Math.max(0, parseInt(url.searchParams.get("stars") || "0", 10) || 0));
+  const nightsN = Math.max(1, Math.round((Date.parse(outD) - Date.parse(inD)) / 864e5));
+  const key = `hotels3:${q.toLowerCase()}:${inD}:${outD}:${minStars}`;
   const data = await cached(key, 12 * HOUR, async () => {
     const d = await serp({
       engine: "google_hotels",
@@ -132,13 +134,15 @@ async function hotels(url) {
       check_out_date: outD,
       adults: "2",
       sort_by: "3", // lowest price
+      ...(minStars ? { hotel_class: [3, 4, 5].filter((n) => n >= minStars).join(",") } : {}),
     });
     const results = (d.properties || [])
       .map((p) => ({
         name: p.name,
         type: p.type || null,
-        nightly: p.rate_per_night?.extracted_lowest ?? null,
-        total: p.total_rate?.extracted_lowest ?? null,
+        // Prices come from Google with taxes and fees already in them when Google lists them.
+        // Travelur never adds tax itself, so tax can't be counted twice.
+        ...hotelPrice(p, nightsN),
         rating: p.overall_rating ?? null,
         reviews: p.reviews ?? null,
         stars: p.extracted_hotel_class ?? null,
@@ -148,7 +152,8 @@ async function hotels(url) {
         amenities: p.amenities || [],
         accessible: (p.amenities || []).some((a) => /accessib|wheelchair/i.test(a)),
       }))
-      .filter((p) => p.nightly != null || p.total != null);
+      .filter((p) => p.nightly != null || p.total != null)
+      .filter((p) => !minStars || !isBudget(p, minStars));
     results.sort((a, b) => (a.total ?? a.nightly * 99) - (b.total ?? b.nightly * 99));
     const here = await geocodeCached(q).catch(() => null);
     if (here) for (const h of results) if (h.lat != null) h.miles = Math.round(milesBetween(here, { lat: h.lat, lon: h.lon }) * 10) / 10;
@@ -156,6 +161,17 @@ async function hotels(url) {
   });
   return json(data);
 }
+
+// Pick one consistent price: with-tax total if Google has it, else with-tax nightly x nights, else the plain price.
+function hotelPrice(p, n) {
+  const tn = p.rate_per_night?.extracted_after_taxes_fees, tt = p.total_rate?.extracted_after_taxes_fees;
+  if (tt != null) return { total: tt, nightly: tn ?? Math.round(tt / n), taxIncluded: true, beforeTax: p.total_rate?.extracted_before_taxes_fees ?? null };
+  if (tn != null) return { total: tn * n, nightly: tn, taxIncluded: true, beforeTax: p.rate_per_night?.extracted_before_taxes_fees != null ? p.rate_per_night.extracted_before_taxes_fees * n : null };
+  return { total: p.total_rate?.extracted_lowest ?? null, nightly: p.rate_per_night?.extracted_lowest ?? null, taxIncluded: false, beforeTax: null };
+}
+// Motels and budget chains we never want, even if Google rates them 3 stars.
+const BUDGET = /\b(motel|econo ?lodge|super ?8|days inn|red roof|rodeway|knights inn|americas? best value|budget|travelodge|howard johnson|scottish inn|quality inn|suburban (extended|studios)|extended stay america|intown suites|ok inn|woodspring|studio 6|crossland|home ?towne studios)\b/i;
+const isBudget = (h, minStars) => BUDGET.test(h.name || "") || /motel/i.test(h.type || "") || (h.stars != null && h.stars < minStars);
 
 async function geocode(place) {
   const r = await fetch(
