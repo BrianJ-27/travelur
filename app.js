@@ -499,7 +499,7 @@ function drawCompare() {
   $("#cOutBox").querySelectorAll("[data-f]").forEach((b) => (b.onclick = () => { r.sel.f = +b.dataset.f; renderCompare(); }));
   $("#cOutBox").querySelectorAll("[data-h]").forEach((b) => (b.onclick = () => { r.sel.h = +b.dataset.h; renderCompare(); toast("Hotel updated in every total."); }));
   $("#cOutBox").querySelectorAll("[data-stay]").forEach((b) => (b.onclick = () => $("#stay").scrollIntoView({ behavior: "smooth" })));
-  $("#cEatsGo").onclick = () => loadEats(i.dest, $("#cEats"));
+  $("#cEatsGo").onclick = () => window.loadEats && window.loadEats(i.dest, $("#cEats"));
   const stMore = $("#stMore");
   if (stMore) stMore.onclick = () => { const add = r.hotelAll.filter((h) => !r.hotelOpts.includes(h)).slice(0, 10); const ci = r.hotelOpts.findIndex((h) => h.custom); if (ci >= 0) { const [c] = r.hotelOpts.splice(ci, 1); r.hotelOpts.push(...add, c); if (r.sel.h === ci) r.sel.h = r.hotelOpts.length - 1; else if (r.sel.h > ci) r.sel.h--; } else r.hotelOpts.push(...add); renderCompare(); };
   $("#stAdd").onclick = () => { r.addOpen = !r.addOpen; renderCompare(); const f = $("#stForm"); if (f) { f.scrollIntoView({ block: "nearest", behavior: "smooth" }); $("#stName").focus({ preventScroll: true }); } };
@@ -514,7 +514,7 @@ function drawCompare() {
   if (ptStay) ptStay.onsubmit = (e) => { e.preventDefault(); const pts = +$("#psPts").value, have = myPts(pk); r.entered.pointsStay = { hotel: r.hotel.name, prog: pk, pts, cash: +$("#psCash").value || 0 }; r.ptOpen = false; renderCompare(); toast(pts > have ? `Heads up: that's more than the ${fmtPts(have)} points you have.` : `Using ${fmtPts(pts)} ${PROGRAMS[pk].short} points.`); };
   const stClear = $("#stClear");
   if (stClear) stClear.onclick = () => { delete r.entered.customHotel; const ci = r.hotelOpts.findIndex((h) => h.custom); if (ci >= 0) r.hotelOpts.splice(ci, 1); r.sel.h = 0; r.addOpen = false; renderCompare(); };
-  if (r.eats) showEats(r.eats, $("#cEats"), i.dest);
+  if (r.eats && window.showEats) window.showEats(r.eats, $("#cEats"), i.dest);
   $("#saveTrip").onclick = () => saveTrip(r);
 }
 
@@ -532,42 +532,6 @@ $("#cmpForm").onsubmit = async (e) => {
   finally { $("#cGo").disabled = false; }
 };
 
-// ---------- places to eat ----------
-let eatFilter = "All";
-async function loadEats(dest, box) {
-  const S = D.settings;
-  box.innerHTML = loading(`Finding places to eat near ${dest}…`);
-  try {
-    const d = await api(`/api/eats?q=${encodeURIComponent(dest)}&likes=${encodeURIComponent(S.likes)}&favs=${encodeURIComponent(S.favs)}`);
-    if (C && C.input.dest === dest && box.id === "cEats") C.eats = d;
-    eatFilter = "All"; showEats(d, box, dest);
-  } catch (err) { box.innerHTML = errBox(err); }
-}
-function showEats(d, box, dest) {
-  const S = D.settings;
-  const likes = S.likes.toLowerCase();
-  const score = (p) => (p.vegan ? 2 : 0) + (p.glutenFree ? 2 : 0) + (p.cuisine && likes.includes(p.cuisine.toLowerCase()) ? 1.5 : 0) + (p.fav ? 1 : 0) + (p.rating || 3.5) / 5;
-  const places = d.places.slice().sort((a, b) => score(b) - score(a));
-  const cuisines = [...new Set(places.map((p) => p.cuisine).filter(Boolean))];
-  const filters = ["All", "Vegan options", "Gluten-free noted", ...cuisines];
-  const shown = places.filter((p) => eatFilter === "All" || (eatFilter === "Vegan options" ? p.vegan : eatFilter === "Gluten-free noted" ? p.glutenFree : p.cuisine === eatFilter)).slice(0, 12);
-  const mapUrl = (p) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.name + " " + (p.address || dest))}${p.placeId ? `&query_place_id=${encodeURIComponent(p.placeId)}` : ""}`;
-  const favs = d.favorites.filter((f) => f.miles <= 20);
-  box.innerHTML = `
-    <p class="sub">Food needs: <b>${esc(S.diet)}</b>. Tags come from Google listings, so always tell the staff when you order. <a href="#settings">Change food settings</a></p>
-    <h4>Your go-to spots nearby</h4>
-    ${favs.length ? `<div class="list">${favs.slice(0, 6).map((f) => `<div class="card row"><span><b>${esc(f.name)}</b><br><span class="sub">${f.miles} mi away${f.address ? ` · ${esc(f.address)}` : ""}</span></span>${ext(mapUrl(f), "Directions")}</div>`).join("")}</div>` : `<p class="sub">None of your go-to spots (${esc(S.favs)}) within 20 miles.</p>`}
-    <h4 style="margin-top:16px">Good fits</h4>
-    <div class="chips" role="group" aria-label="Filter places">${filters.map((f) => `<button type="button" class="chip" data-eat="${esc(f)}" aria-pressed="${eatFilter === f}">${esc(f)}</button>`).join("")}</div>
-    ${shown.length ? `<div class="list">${shown.map((p) => `<article class="card">
-      <div class="row"><b style="font-size:18px">${esc(p.name)}</b>${p.rating ? `<span>★ ${esc(p.rating)}${p.reviews ? ` <span class="sub">(${esc(p.reviews)})</span>` : ""}</span>` : ""}</div>
-      <div class="sub">${esc(p.type || p.cuisine || "Restaurant")}${p.price ? ` · ${esc(p.price)}` : ""}${p.miles != null ? ` · ${p.miles} mi away` : ""}</div>
-      <div style="margin-top:6px">${p.fav ? '<span class="tag you">Go-to spot</span> ' : ""}${p.vegan ? '<span class="tag ns">Vegan options</span> ' : ""}${p.glutenFree ? '<span class="tag ns">Gluten-free noted</span>' : ""}</div>
-      <div class="links">${ext(mapUrl(p), "Directions", "btn small")}${p.website ? ext(p.website, "Menu / website") : ""}</div>
-    </article>`).join("")}</div>` : `<p class="sub">Nothing matches that filter.</p>`}`;
-  box.querySelectorAll("[data-eat]").forEach((b) => (b.onclick = () => { eatFilter = b.dataset.eat; keepPlace(box, () => showEats(d, box, dest)); }));
-}
-$("#eForm").onsubmit = (e) => { e.preventDefault(); const q = $("#eQ").value.trim(); if (q) loadEats(q, $("#eOutBox")); };
 
 function saveTrip(r) {
   const c = compute(r);
@@ -671,8 +635,8 @@ $("#sForm").onsubmit = (e) => {
 $("#sPark").onchange = (e) => $("#psfBeforeWrap").classList.toggle("hide", e.target.value !== "auto");
 
 // Shared helpers for points.js (the rewards points tracker).
-window.TV = { get D() { return D; }, $, esc, money, niceDate, daysUntil, ext, save, toast, progName, PROGRAMS, fmtPts };
-document.body.appendChild(Object.assign(document.createElement("script"), { src: "points.js" }));
+window.TV = { get D() { return D; }, get C() { return C; }, $, esc, money, niceDate, daysUntil, ext, save, toast, progName, PROGRAMS, fmtPts, api, loading, errBox, keepPlace };
+for (const src of ["points.js", "eats.js"]) document.body.appendChild(Object.assign(document.createElement("script"), { src }));
 
 // ---------- start ----------
 (async () => {
