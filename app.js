@@ -48,10 +48,10 @@ const ext = (href, label, cls = "btn ghost small") => `<a class="${cls}" href="$
 // ---------- household data ----------
 const DEFAULT_NAMES = { travelur: "Travelur", farescout: "FareScout", stayfinder: "StayFinder", roadplanner: "RoadPlanner", accessally: "AccessAlly", creditkeeper: "CreditKeeper", pricewatch: "PriceWatch", tripvault: "TripVault" };
 const NAME_ROLES = { travelur: "The whole app", farescout: "Flights", stayfinder: "Hotels", roadplanner: "Driving & rental cars", accessally: "Discounts & accessibility", creditkeeper: "Travel credits", pricewatch: "Price changes", tripvault: "Bookings & confirmations" };
-const DEFAULTS = { settings: { homeAirport: "RDU", homeCity: "Greenville, NC", park: "auto", psfBefore: "10:00", earliest: "08:00", lotDaily: 10, ecoDaily: 14.5, psfPrice: 150, minStars: 3, likes: "Mexican, Peruvian, Thai, Vietnamese, Indian, Mediterranean", favs: "Chipotle, Tropical Smoothie, Cava, Alpaca", diet: "No gluten, no dairy, little or no meat", v: 2, mpg: 31, gas: 3.0, carDaily: 60, driveStop: 8, names: { ...DEFAULT_NAMES } }, trips: [], credits: [], checklist: {} };
+const DEFAULTS = { settings: { homeAirport: "RDU", homeCity: "Greenville, NC", park: "auto", psfBefore: "10:00", earliest: "08:00", lotDaily: 10, ecoDaily: 14.5, psfPrice: 150, minStars: 3, likes: "Mexican, Peruvian, Thai, Vietnamese, Indian, Mediterranean", favs: "Chipotle, Tropical Smoothie, Cava, Alpaca", diet: "No gluten, no dairy, little or no meat", v: 2, mpg: 31, gas: 3.0, carDaily: 60, driveStop: 8, names: { ...DEFAULT_NAMES } }, trips: [], credits: [], points: [], checklist: {} };
 let D = structuredClone(DEFAULTS);
 const ls = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
-const merge = (x) => { const d = structuredClone(DEFAULTS); if (!x) return d; Object.assign(d, x); d.settings = { ...DEFAULTS.settings, ...(x.settings || {}) }; d.settings.names = { ...DEFAULT_NAMES, ...((x.settings || {}).names || {}) }; d.trips ||= []; d.credits ||= []; d.checklist ||= {};
+const merge = (x) => { const d = structuredClone(DEFAULTS); if (!x) return d; Object.assign(d, x); d.settings = { ...DEFAULTS.settings, ...(x.settings || {}) }; d.settings.names = { ...DEFAULT_NAMES, ...((x.settings || {}).names || {}) }; d.trips ||= []; d.credits ||= []; d.points ||= []; d.checklist ||= {};
   // One-time update: we live in Greenville and fly from RDU.
   if (!(x.settings || {}).v) { if (!x.settings?.homeCity || /^raleigh/i.test(x.settings.homeCity)) d.settings.homeCity = "Greenville, NC"; d.settings.v = 2; }
   return d; };
@@ -190,6 +190,23 @@ $("#fForm").onsubmit = async (e) => {
   } finally { $("#fGo").disabled = false; }
 };
 
+// ---------- hotel rewards points ----------
+const PROGRAMS = {
+  hilton: { name: "Hilton Honors", short: "Hilton", site: "https://www.hilton.com/en/", cpp: 0.5, re: /\b(hilton|hampton|homewood|home2|doubletree|embassy suites|tru by hilton|tapestry|curio|canopy|motto|spark by hilton|conrad|waldorf|livsmart|signia|graduate)\b/i },
+  marriott: { name: "Marriott Bonvoy", short: "Marriott", site: "https://www.marriott.com/", cpp: 0.8, re: /\b(marriott|courtyard|fairfield|springhill|residence inn|towneplace|four points|sheraton|westin|aloft|element|ac hotel|moxy|renaissance|le m[eé]ridien|delta hotels|gaylord|ritz|st\.? regis|autograph collection|tribute portfolio)\b/i },
+  ihg: { name: "IHG One Rewards", short: "IHG", site: "https://www.ihg.com/", cpp: 0.5, re: /\b(holiday inn|candlewood|staybridge|crowne plaza|avid hotel|hotel indigo|kimpton|intercontinental|voco|atwell|garner|even hotel)\b/i },
+  hyatt: { name: "World of Hyatt", short: "Hyatt", site: "https://www.hyatt.com/", cpp: 1.5, re: /\b(hyatt|andaz|caption by hyatt)\b/i },
+};
+const fmtPts = (n) => Math.round(+n || 0).toLocaleString("en-US");
+const progOf = (name) => Object.keys(PROGRAMS).find((k) => PROGRAMS[k].re.test(name || "")) || null;
+const progName = (p) => (PROGRAMS[p.prog] ? PROGRAMS[p.prog].name : p.other || "Other rewards");
+const myPts = (k) => D.points.filter((p) => p.prog === k).reduce((s, p) => s + (+p.pts || 0), 0);
+function rewardTag(h) {
+  const k = progOf(h.name); if (!k) return "";
+  const p = PROGRAMS[k], have = myPts(k);
+  return have ? `<span class="tag you">Use your ${p.short} points (${fmtPts(have)})</span>` : `<span class="tag">${esc(p.name)} hotel</span>`;
+}
+
 // ---------- hotels ----------
 // Extra search tools, added into the Find Hotels form.
 document.head.insertAdjacentHTML("beforeend", `<style>
@@ -202,6 +219,7 @@ document.head.insertAdjacentHTML("beforeend", `<style>
 .hbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-top:14px}
 .hbar input{max-width:260px}
 </style>`);
+document.querySelector('a.tile[href="#trips"] span') && (document.querySelector('a.tile[href="#trips"] span').textContent = "Saved trips, credits, Hilton / Marriott / IHG points");
 $("#v-hotels .lead").textContent = "Search a town, a specific hotel, or a brand. Use Filters to narrow it down. Prices are for 2 adults. Always confirm an accessible room when you book.";
 $("#hQ").closest("div").insertAdjacentHTML("afterend", `<div style="grid-column:1/-1"><label for="hName">Hotel name or brand (optional)</label><input id="hName" placeholder="Hampton, Marriott, Holiday Inn…" autocomplete="off"></div>`);
 $("#hGo").closest("p").insertAdjacentHTML("beforebegin", `<details class="hfil" style="margin-top:8px"><summary>Filters</summary>
@@ -219,7 +237,7 @@ $("#hGo").closest("p").insertAdjacentHTML("beforebegin", `<details class="hfil" 
 const hTotal = (h, n) => h.total ?? (h.nightly != null ? h.nightly * n : null);
 function hotelCard(h, town, i, o) {
   const n = nights(i, o);
-  const tags = [h.accessible ? '<span class="tag ns">Lists accessible features</span>' : "", h.freeCancel ? '<span class="tag ns">Free cancellation</span>' : "", h.deal ? `<span class="tag est">${esc(h.deal)}</span>` : "", h.type && /rental/i.test(h.type) ? '<span class="tag">Vacation rental</span>' : ""].filter(Boolean).join(" ");
+  const tags = [rewardTag(h), h.accessible ? '<span class="tag ns">Lists accessible features</span>' : "", h.freeCancel ? '<span class="tag ns">Free cancellation</span>' : "", h.deal ? `<span class="tag est">${esc(h.deal)}</span>` : "", h.type && /rental/i.test(h.type) ? '<span class="tag">Vacation rental</span>' : ""].filter(Boolean).join(" ");
   const srcs = h.sources && h.sources.length ? `<div class="sub">Seen on: ${h.sources.map((x) => `${esc(x.name)}${x.nightly != null ? " " + money(x.nightly) : ""}`).join(" · ")}</div>` : "";
   const named = `${h.name} ${town}`;
   return `<article class="card hcard">
@@ -316,6 +334,9 @@ async function runCompare(input, entered = {}) {
   // A hotel the person found on their own (kept with the saved trip).
   const ch = res.entered.customHotel;
   if (ch && ch.name && ch.total > 0) { res.hotelOpts.push({ name: ch.name, total: +ch.total, nightly: Math.round(ch.total / nights(input.out, input.ret)), custom: true }); res.sel.h = res.hotelOpts.length - 1; }
+  // A stay paid with points: pick that hotel again.
+  const ps = res.entered.pointsStay;
+  if (ps && ps.hotel) { let hi = res.hotelOpts.findIndex((h) => h.name === ps.hotel); if (hi < 0) { const h = (res.hotelAll || []).find((x) => x.name === ps.hotel); if (h) { res.hotelOpts.push(h); hi = res.hotelOpts.length - 1; } } if (hi >= 0) res.sel.h = hi; }
   if (dr.status === "fulfilled") res.drive = dr.value; else res.driveErr = dr.reason.message;
   res.toAirport = ap.status === "fulfilled" ? ap.value : null;
   return res;
@@ -334,7 +355,8 @@ function compute(r) {
   const hotelTotal = r.hotel ? r.hotel.total ?? r.hotel.nightly * n : null;
   const carEst = n * S.carDaily;
   const car = r.entered.car != null && r.entered.car !== "" ? { v: +r.entered.car, k: "you" } : { v: carEst, k: "est" };
-  const hotel = { v: hotelTotal, k: r.hotel?.custom ? "you" : hotelTotal != null ? "live" : "tap" };
+  const ps = r.entered.pointsStay && r.hotel && r.entered.pointsStay.hotel === r.hotel.name ? r.entered.pointsStay : null;
+  const hotel = ps ? { v: +ps.cash || 0, k: "you", pts: ps } : { v: hotelTotal, k: r.hotel?.custom ? "you" : hotelTotal != null ? "live" : "tap" };
   const fly = r.flight ? { v: r.flight.price, k: "live" } : { v: null, k: "tap" };
   // Getting to the airport: gas both ways + parking (or a park, sleep & fly night).
   const apMiles = r.toAirport ? r.toAirport.miles : 100, apMin = r.toAirport ? r.toAirport.minutes : 100;
@@ -388,7 +410,7 @@ function hotelPick(h, idx, r) {
     <span class="row"><b>${esc(h.name)}</b><b>${money(total)}</b></span>
     <span class="sub">${money(h.nightly)} a night × ${n}${h.miles != null ? ` · ${h.miles} mi from ${esc(i.dest)}` : ""}${h.rating ? ` · rated ${esc(h.rating)}` : ""}</span>
     <span class="sub">${h.custom ? "The price you entered" : h.taxIncluded ? `Includes taxes &amp; fees${h.beforeTax != null && h.beforeTax < total ? ` (${money(total - h.beforeTax)} of it)` : ""}` : '<span class="soon">Taxes may be extra</span>'}</span>
-    <span class="sub">${h.accessible ? '<span class="tag ns">Lists accessible features</span> ' : ""}${on ? "✓ Using this hotel" : "Tap to use this hotel"}</span>
+    <span class="sub">${rewardTag(h)} ${h.accessible ? '<span class="tag ns">Lists accessible features</span> ' : ""}${on ? (r.entered.pointsStay && r.entered.pointsStay.hotel === h.name ? `✓ Using this hotel, paid with ${fmtPts(r.entered.pointsStay.pts)} points` : "✓ Using this hotel") : "Tap to use this hotel"}</span>
   </button><span class="links" style="margin-top:6px">${ext(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(h.name + " " + i.dest)}`, "Map")}${h.link ? ext(h.link, "Hotel site") : ""}</span></div>`;
 }
 
@@ -403,7 +425,7 @@ function drawCompare() {
     ? `Park, sleep &amp; fly: one hotel night near ${esc(apName)} with parking and the shuttle (${money(ap.parkCost)})${ap.earlyDep ? ` because the flight leaves before ${esc(niceTime(S.psfBefore))}` : ""}`
     : ap.mode === "lot" ? `Hotel lot + free shuttle: ${ap.days} days × ${money(S.lotDaily)} (${money(ap.parkCost)})` : `${esc(apName)} Economy lot: ${ap.days} days × ${money(S.ecoDaily)} (${money(ap.parkCost)})`;
   const aDetail = `Gas ${money(ap.apGas)} for ${Math.round(ap.apMiles * 2)} miles round trip from ${esc(S.homeCity)}${r.toAirport ? "" : " (rough guess)"} · ${parkTxt}`;
-  const hLine = r.hotel ? `${esc(r.hotel.name)} · ${money(r.hotel.nightly)}/night × ${n}${r.hotel.custom ? " · you entered it" : r.hotel.taxIncluded ? " · with taxes" : " · taxes may be extra"} · <button type="button" class="linkbtn" data-stay>change hotel</button>` : esc(r.hotelErr || "No hotel prices found.");
+  const hLine = r.hotel && fly.hotel.pts ? `${esc(r.hotel.name)} · paid with ${fmtPts(fly.hotel.pts.pts)} ${esc(PROGRAMS[fly.hotel.pts.prog]?.short || "")} points${+fly.hotel.pts.cash ? ` + ${money(fly.hotel.pts.cash)} cash` : ""} (instead of ${money(r.hotel.total ?? r.hotel.nightly * n)}) · <button type="button" class="linkbtn" data-stay>change</button>` : r.hotel ? `${esc(r.hotel.name)} · ${money(r.hotel.nightly)}/night × ${n}${r.hotel.custom ? " · you entered it" : r.hotel.taxIncluded ? " · with taxes" : " · taxes may be extra"} · <button type="button" class="linkbtn" data-stay>change hotel</button>` : esc(r.hotelErr || "No hotel prices found.");
   const carIn = (id) => `<input id="${id}" type="number" inputmode="decimal" min="0" placeholder="Got a quote? Type the total" value="${r.entered.car ?? ""}" aria-label="Rental car quote total">`;
   const carBtn = (where) => `<div class="links">${ext(`https://www.kayak.com/cars/${encodeURIComponent(where)}/${i.out}/${i.ret}?sort=price_a`, "Compare car prices (cheapest first)", "btn small")}</div>`;
   const card = (key, title, o, body, time, note, links) => `<section class="opt ${best === key ? "best" : ""}" aria-label="${esc(title)}">
@@ -421,6 +443,11 @@ function drawCompare() {
   const label = { fly: "Fly", drive: "Drive", train: "Train" };
   const sumRows = ["fly", "drive", "train"].map((k) => `<div class="srow ${best === k ? "best" : ""}"><span>${label[k]}${best === k ? ' <span class="badge">Cheapest</span>' : ""}</span><b>${opts[k].total != null ? money(opts[k].total) : `<span class="sub">${why[k] || "Missing a price"}</span>`}</b></div>`).join("");
   const moreLeft = (r.hotelAll || []).filter((h) => !r.hotelOpts.includes(h)).length;
+  const pk = r.hotel ? progOf(r.hotel.name) : null, pHave = pk ? myPts(pk) : 0, pOn = !!fly.hotel.pts;
+  const ptsPanel = pk && (pHave || pOn) ? `<div class="note" style="margin-top:12px"><b>Pay for ${esc(r.hotel.name)} with ${esc(PROGRAMS[pk].short)} points?</b> You have ${fmtPts(pHave)} ${esc(PROGRAMS[pk].name)} points.${pOn ? ` <b>Using ${fmtPts(fly.hotel.pts.pts)} points now.</b>` : ""}
+      <div class="links"><button class="btn small" type="button" id="ptUse">${r.ptOpen ? "Close" : pOn ? "Change points" : "Use points for this stay"}</button>${pOn ? '<button class="btn ghost small" type="button" id="ptOff">Pay cash instead</button>' : ""}${ext(PROGRAMS[pk].site, `Check the points price on ${PROGRAMS[pk].short}`)}</div>
+      ${r.ptOpen ? `<form id="ptStay" class="grid two" style="margin-top:10px"><div><label for="psPts">Points needed for the whole stay</label><input id="psPts" type="number" min="1" inputmode="numeric" required value="${esc(fly.hotel.pts?.pts ?? "")}"></div><div><label for="psCash">Cash still due ($, if any)</label><input id="psCash" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0" value="${esc(fly.hotel.pts?.cash ?? "")}"></div><div style="grid-column:1/-1"><button class="btn">Use points</button></div></form>` : ""}
+    </div>` : "";
   const flightBox = r.flightOpts.length
     ? `<div class="picks">${r.flightOpts.map((f, idx) => flightPick(f, idx, r)).join("")}</div><p class="hint">Prices are round trip for both of you, there and back. You'll choose the return flight time when you book.${r.earlyOnly ? ` Only flights before ${esc(niceTime(S.earliest))} were found.` : ""}</p>`
     : `<div class="msg">No flight prices came back for ${esc(i.code.split(",").join(", "))} on these dates${r.flightErr ? ` (${esc(r.flightErr)})` : ""}. Tap <b>Check Google Flights</b> to look yourself, or try other airports.</div>`;
@@ -456,6 +483,7 @@ function drawCompare() {
     </div>
     <section class="box" id="stay" style="margin-top:18px"><h3>Where to stay (${esc(N.stayfinder)})</h3>
       ${r.hotelOpts.length ? `<p class="sub">Cheapest first${S.minStars ? `, ${S.minStars} stars and up, no motels` : ""}. Tap one to use it in the totals above.</p><div class="picks">${r.hotelOpts.map((h, idx) => hotelPick(h, idx, r)).join("")}</div><p class="hint">Call the hotel to confirm an accessible room before you book.</p>` : `<div class="msg">${esc(r.hotelErr || "No hotel prices found.")}</div>`}
+      ${ptsPanel}
       <div class="links">${moreLeft ? `<button class="btn small" type="button" id="stMore">Show ${Math.min(10, moreLeft)} more hotels here</button>` : ""}<button class="btn ghost small" type="button" id="stAdd">${r.addOpen ? "Close" : "Add one we found"}</button><button class="btn ghost small" type="button" id="stSearch">Search more hotels (filters)</button></div>
       ${r.addOpen ? `<form id="stForm" class="grid two" style="margin-top:12px"><div><label for="stName">Hotel name</label><input id="stName" required placeholder="Hampton Inn Quakertown" value="${esc(r.entered.customHotel?.name || "")}"></div><div><label for="stTotal">Total for the whole stay, with taxes ($)</label><input id="stTotal" type="number" min="1" step="0.01" inputmode="decimal" required value="${esc(r.entered.customHotel?.total ?? "")}"></div><div style="grid-column:1/-1" class="acts"><button class="btn">Use this hotel</button>${r.entered.customHotel ? '<button class="btn ghost" type="button" id="stClear">Remove it</button>' : ""}</div></form>` : ""}
       <div class="links">${ext(L.gHotels(i.dest, i.out, i.ret), "More on Google Hotels")}${ext(L.xHotels(i.dest, i.out, i.ret), "Expedia hotels")}</div>
@@ -476,6 +504,12 @@ function drawCompare() {
   $("#stSearch").onclick = () => { $("#hQ").value = i.dest; $("#hName").value = ""; $("#hIn").value = i.out; $("#hOut").value = i.ret; location.hash = "hotels"; hotelSearch(); };
   const stForm = $("#stForm");
   if (stForm) stForm.onsubmit = (e) => { e.preventDefault(); const name = $("#stName").value.trim(), total = +$("#stTotal").value; r.entered.customHotel = { name, total }; r.hotelOpts = r.hotelOpts.filter((h) => !h.custom); r.hotelOpts.push({ name, total, nightly: Math.round(total / n), custom: true }); r.sel.h = r.hotelOpts.length - 1; r.addOpen = false; renderCompare(); toast(`Using ${name} in every total.`); };
+  const ptUse = $("#ptUse");
+  if (ptUse) ptUse.onclick = () => { r.ptOpen = !r.ptOpen; renderCompare(); if (r.ptOpen) $("#psPts").focus({ preventScroll: true }); };
+  const ptOff = $("#ptOff");
+  if (ptOff) ptOff.onclick = () => { delete r.entered.pointsStay; r.ptOpen = false; renderCompare(); toast("Back to paying cash."); };
+  const ptStay = $("#ptStay");
+  if (ptStay) ptStay.onsubmit = (e) => { e.preventDefault(); const pts = +$("#psPts").value, have = myPts(pk); r.entered.pointsStay = { hotel: r.hotel.name, prog: pk, pts, cash: +$("#psCash").value || 0 }; r.ptOpen = false; renderCompare(); toast(pts > have ? `Heads up: that's more than the ${fmtPts(have)} points you have.` : `Using ${fmtPts(pts)} ${PROGRAMS[pk].short} points.`); };
   const stClear = $("#stClear");
   if (stClear) stClear.onclick = () => { delete r.entered.customHotel; const ci = r.hotelOpts.findIndex((h) => h.custom); if (ci >= 0) r.hotelOpts.splice(ci, 1); r.sel.h = 0; r.addOpen = false; renderCompare(); };
   if (r.eats) showEats(r.eats, $("#cEats"), i.dest);
@@ -572,8 +606,9 @@ $("#crForm").onsubmit = (e) => {
   save(); resetCreditForm(); $("#creditDetails").open = false; renderCredits(); toast("Credit saved.");
 };
 
+
 function renderTrips() {
-  renderCredits();
+  renderCredits(); if (window.renderPoints) window.renderPoints();
   const N = D.settings.names;
   $("#tripList").innerHTML = D.trips.length ? D.trips.map((t) => {
     const h = t.history, last = h[h.length - 1], prev = h.length > 1 ? h[h.length - 2] : null;
@@ -633,12 +668,18 @@ $("#sForm").onsubmit = (e) => {
 
 $("#sPark").onchange = (e) => $("#psfBeforeWrap").classList.toggle("hide", e.target.value !== "auto");
 
+// Shared helpers for points.js (the rewards points tracker).
+window.TV = { get D() { return D; }, $, esc, money, niceDate, daysUntil, ext, save, toast, progName, PROGRAMS, fmtPts };
+document.body.appendChild(Object.assign(document.createElement("script"), { src: "points.js" }));
+
 // ---------- start ----------
 (async () => {
   await load();
   $("#fFrom").value = D.settings.homeAirport;
-  const soon = D.credits.filter((c) => c.exp && daysUntil(c.exp) >= 0 && daysUntil(c.exp) <= 60);
-  $("#homeNote").innerHTML = soon.length ? `<b class="soon">Heads up:</b> ${soon.length} travel credit${soon.length > 1 ? "s expire" : " expires"} within 60 days. <a href="#trips">See credits</a>.` : `Home base: ${esc(D.settings.homeCity)} · ${esc(D.settings.homeAirport)}`;
+  const soonFn = (c) => c.exp && daysUntil(c.exp) >= 0 && daysUntil(c.exp) <= 60;
+  const soon = D.credits.filter(soonFn), soonP = D.points.filter(soonFn);
+  const parts = [soon.length ? `${soon.length} travel credit${soon.length > 1 ? "s" : ""}` : "", soonP.length ? `${soonP.length} rewards points balance${soonP.length > 1 ? "s" : ""}` : ""].filter(Boolean);
+  $("#homeNote").innerHTML = parts.length ? `<b class="soon">Heads up:</b> ${parts.join(" and ")} expire${soon.length + soonP.length > 1 ? "" : "s"} within 60 days. <a href="#trips">See them</a>.` : `Home base: ${esc(D.settings.homeCity)} · ${esc(D.settings.homeAirport)}`;
   route();
 })();
 }
