@@ -252,10 +252,16 @@ async function eats(url) {
   // One cuisine on its own, when the combined search didn't turn up any (for example "Indian").
   const only = (url.searchParams.get("only") || "").replace(/[^a-z \-']/gi, "").trim().slice(0, 40);
   if (only) {
-    const data = await cached(`eats1:${q.toLowerCase()}:${only.toLowerCase()}`, 24 * 30 * HOUR, async () => {
+    const data = await cached(`eats2:${q.toLowerCase()}:${only.toLowerCase()}`, 24 * 30 * HOUR, async () => {
       const here = await geocodeCached(q);
       const d = await serp({ engine: "google_maps", type: "search", q: `${only} restaurant`, ll: `@${here.lat},${here.lon},12z` }).catch(() => null);
-      const places = (d?.local_results || []).map((p) => { const s = slimPlace(p, here); s.cuisine = s.cuisine || only; return s; }).filter((s) => s.name && (s.miles == null || s.miles <= 25) && s.cuisine.toLowerCase() === only.toLowerCase());
+      // Keep only places Google lists as that kind of restaurant (by type, not by name, so "Indian Valley Inn" stays out).
+      const known = CUISINES.find(([n]) => n.toLowerCase() === only.toLowerCase());
+      const re = known ? known[1] : new RegExp(only, "i");
+      const places = (d?.local_results || [])
+        .filter((p) => re.test(`${p.type || ""} ${(p.types || []).join(" ")}`))
+        .map((p) => { const s = slimPlace(p, here); s.cuisine = known ? known[0] : only; return s; })
+        .filter((s) => s.name && (s.miles == null || s.miles <= 25));
       return { place: here.name, places, favorites: [], fetchedAt: Date.now() };
     });
     return json(data);
