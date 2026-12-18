@@ -118,24 +118,40 @@ async function flights(url) {
 }
 
 async function hotels(url) {
-  const q = (url.searchParams.get("q") || "").trim().slice(0, 120);
-  const inD = url.searchParams.get("in");
-  const outD = url.searchParams.get("out");
+  const sp = url.searchParams;
+  const q = (sp.get("q") || "").trim().slice(0, 120);
+  const inD = sp.get("in");
+  const outD = sp.get("out");
   if (!q) return json({ error: "Type where you're staying." }, 400);
   if (!isDate(inD) || !isDate(outD)) return json({ error: "Pick check-in and check-out dates." }, 400);
-  const minStars = Math.min(5, Math.max(0, parseInt(url.searchParams.get("stars") || "0", 10) || 0));
+  const minStars = Math.min(5, Math.max(0, parseInt(sp.get("stars") || "0", 10) || 0));
+  const near = (sp.get("near") || "").trim().slice(0, 120); // the town, when q also has a hotel name
   const nightsN = Math.max(1, Math.round((Date.parse(outD) - Date.parse(inD)) / 864e5));
-  const key = `hotels3:${q.toLowerCase()}:${inD}:${outD}:${minStars}`;
+  // Optional search filters from the Find Hotels screen.
+  const pick = (k, re) => { const v = (sp.get(k) || "").trim(); return re.test(v) ? v : ""; };
+  const f = {
+    sort: pick("sort", /^(3|8|13)$/) || "3",
+    min: pick("min", /^\d{1,5}$/),
+    max: pick("max", /^\d{1,5}$/),
+    rating: pick("rating", /^(7|8|9)$/),
+    cls: pick("cls", /^[2-5](,[2-5])*$/),
+    free: sp.get("free") === "1" ? "1" : "",
+    rentals: sp.get("rentals") === "1" ? "1" : "",
+    page: (sp.get("page") || "").slice(0, 500),
+  };
+  const key = `hotels4:${q.toLowerCase()}:${near.toLowerCase()}:${inD}:${outD}:${minStars}:${Object.values(f).join("|")}`;
   const data = await cached(key, 12 * HOUR, async () => {
-    const d = await serp({
-      engine: "google_hotels",
-      q,
-      check_in_date: inD,
-      check_out_date: outD,
-      adults: "2",
-      sort_by: "3", // lowest price
-      ...(minStars ? { hotel_class: [3, 4, 5].filter((n) => n >= minStars).join(",") } : {}),
-    });
+    // Star classes to ask Google for: the ones picked on screen, else the Settings minimum.
+    const cls = f.cls ? f.cls : minStars ? [3, 4, 5].filter((n) => n >= minStars).join(",") : "";
+    const params = { engine: "google_hotels", q, check_in_date: inD, check_out_date: outD, adults: "2", sort_by: f.sort };
+    if (cls) params.hotel_class = cls;
+    if (f.min) params.min_price = f.min;
+    if (f.max) params.max_price = f.max;
+    if (f.rating) params.rating = f.rating;
+    if (f.free) params.free_cancellation = "true";
+    if (f.rentals) params.vacation_rentals = "true";
+    if (f.page) params.next_page_token = f.page;
+    const d = await serp(params);
     const results = (d.properties || [])
       .map((p) => ({
         name: p.name,
@@ -147,6 +163,10 @@ async function hotels(url) {
         reviews: p.reviews ?? null,
         stars: p.extracted_hotel_class ?? null,
         link: p.link || null,
+        img: p.images?.[0]?.thumbnail || null,
+        deal: p.deal || null,
+        freeCancel: !!(p.free_cancellation || (p.prices || []).some((x) => x.free_cancellation)),
+        sources: (p.prices || []).slice(0, 3).map((x) => ({ name: x.source, nightly: x.rate_per_night?.extracted_lowest ?? null })).filter((x) => x.name),
         lat: p.gps_coordinates?.latitude ?? null,
         lon: p.gps_coordinates?.longitude ?? null,
         amenities: p.amenities || [],
@@ -154,10 +174,10 @@ async function hotels(url) {
       }))
       .filter((p) => p.nightly != null || p.total != null)
       .filter((p) => !minStars || !isBudget(p, minStars));
-    results.sort((a, b) => (a.total ?? a.nightly * 99) - (b.total ?? b.nightly * 99));
-    const here = await geocodeCached(q).catch(() => null);
+    if (f.sort === "3") results.sort((a, b) => (a.total ?? a.nightly * 99) - (b.total ?? b.nightly * 99));
+    const here = await geocodeCached(near || q).catch(() => null);
     if (here) for (const h of results) if (h.lat != null) h.miles = Math.round(milesBetween(here, { lat: h.lat, lon: h.lon }) * 10) / 10;
-    return { results, googleUrl: d.search_metadata?.google_hotels_url || null, fetchedAt: Date.now() };
+    return { results, next: d.serpapi_pagination?.next_page_token || null, googleUrl: d.search_metadata?.google_hotels_url || null, fetchedAt: Date.now() };
   });
   return json(data);
 }
