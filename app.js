@@ -80,6 +80,20 @@ async function load() {
 function applyNames() { document.querySelectorAll("[data-name]").forEach((el) => (el.textContent = D.settings.names[el.dataset.name] || DEFAULT_NAMES[el.dataset.name])); }
 
 function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.remove("hide"); clearTimeout(el._t); el._t = setTimeout(() => el.classList.add("hide"), 3200); }
+// Redraw part of the page without jumping: keep the scroll spot and the focused button.
+function keepPlace(box, draw) {
+  const y = window.scrollY, a = document.activeElement;
+  let sel = null;
+  if (a && box.contains(a)) {
+    if (a.id) sel = "#" + CSS.escape(a.id);
+    else for (const k of ["data-h", "data-f", "data-eat"]) if (a.hasAttribute(k)) { sel = `[${k}="${CSS.escape(a.getAttribute(k))}"]`; break; }
+  }
+  draw();
+  const back = () => { if (Math.abs(window.scrollY - y) > 2) window.scrollTo(0, y); };
+  back(); requestAnimationFrame(back);
+  const el = sel && box.querySelector(sel);
+  if (el) el.focus({ preventScroll: true });
+}
 const loading = (t) => `<div class="msg" role="status"><span class="spin" style="border-top-color:var(--sun);vertical-align:middle"></span> &nbsp;${esc(t)}</div>`;
 const errBox = (e, extra = "") => `<div class="msg err" role="alert"><b>${esc(e.message)}</b>${extra}</div>`;
 
@@ -226,7 +240,8 @@ async function getHotels(q, i, o, f = {}) {
 }
 let H = null; // the current Find Hotels search
 const hotelFilters = () => ({ sort: $("#hSort").value, min: $("#hMin").value, max: $("#hMax").value, rating: $("#hRating").value, cls: [...document.querySelectorAll("#hStars input:checked")].map((x) => x.value).join(","), free: $("#hFree").checked ? "1" : "", rentals: $("#hRent").checked ? "1" : "" });
-function renderHotels() {
+function renderHotels() { keepPlace($("#hOutBox"), drawHotels); }
+function drawHotels() {
   const box = $("#hOutBox"), { town, i, o, results, next } = H, n = nights(i, o);
   const maxD = +$("#hDist").value || 0, narrowVal = $("#hNarrow")?.value || "", narrow = narrowVal.trim().toLowerCase();
   let list = results.slice();
@@ -377,7 +392,8 @@ function hotelPick(h, idx, r) {
   </button><span class="links" style="margin-top:6px">${ext(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(h.name + " " + i.dest)}`, "Map")}${h.link ? ext(h.link, "Hotel site") : ""}</span></div>`;
 }
 
-function renderCompare() {
+function renderCompare() { keepPlace($("#cOutBox"), drawCompare); }
+function drawCompare() {
   const r = C, i = r.input, S = D.settings, { opts, best, n } = compute(r);
   const N = S.names;
   const fly = opts.fly, drv = opts.drive, trn = opts.train;
@@ -455,8 +471,8 @@ function renderCompare() {
   $("#cOutBox").querySelectorAll("[data-stay]").forEach((b) => (b.onclick = () => $("#stay").scrollIntoView({ behavior: "smooth" })));
   $("#cEatsGo").onclick = () => loadEats(i.dest, $("#cEats"));
   const stMore = $("#stMore");
-  if (stMore) stMore.onclick = () => { const add = r.hotelAll.filter((h) => !r.hotelOpts.includes(h)).slice(0, 10); const ci = r.hotelOpts.findIndex((h) => h.custom); if (ci >= 0) { const [c] = r.hotelOpts.splice(ci, 1); r.hotelOpts.push(...add, c); if (r.sel.h === ci) r.sel.h = r.hotelOpts.length - 1; else if (r.sel.h > ci) r.sel.h--; } else r.hotelOpts.push(...add); renderCompare(); $("#stay").scrollIntoView(); };
-  $("#stAdd").onclick = () => { r.addOpen = !r.addOpen; renderCompare(); $("#stay").scrollIntoView(); };
+  if (stMore) stMore.onclick = () => { const add = r.hotelAll.filter((h) => !r.hotelOpts.includes(h)).slice(0, 10); const ci = r.hotelOpts.findIndex((h) => h.custom); if (ci >= 0) { const [c] = r.hotelOpts.splice(ci, 1); r.hotelOpts.push(...add, c); if (r.sel.h === ci) r.sel.h = r.hotelOpts.length - 1; else if (r.sel.h > ci) r.sel.h--; } else r.hotelOpts.push(...add); renderCompare(); };
+  $("#stAdd").onclick = () => { r.addOpen = !r.addOpen; renderCompare(); const f = $("#stForm"); if (f) { f.scrollIntoView({ block: "nearest", behavior: "smooth" }); $("#stName").focus({ preventScroll: true }); } };
   $("#stSearch").onclick = () => { $("#hQ").value = i.dest; $("#hName").value = ""; $("#hIn").value = i.out; $("#hOut").value = i.ret; location.hash = "hotels"; hotelSearch(); };
   const stForm = $("#stForm");
   if (stForm) stForm.onsubmit = (e) => { e.preventDefault(); const name = $("#stName").value.trim(), total = +$("#stTotal").value; r.entered.customHotel = { name, total }; r.hotelOpts = r.hotelOpts.filter((h) => !h.custom); r.hotelOpts.push({ name, total, nightly: Math.round(total / n), custom: true }); r.sel.h = r.hotelOpts.length - 1; r.addOpen = false; renderCompare(); toast(`Using ${name} in every total.`); };
@@ -513,7 +529,7 @@ function showEats(d, box, dest) {
       <div style="margin-top:6px">${p.fav ? '<span class="tag you">Go-to spot</span> ' : ""}${p.vegan ? '<span class="tag ns">Vegan options</span> ' : ""}${p.glutenFree ? '<span class="tag ns">Gluten-free noted</span>' : ""}</div>
       <div class="links">${ext(mapUrl(p), "Directions", "btn small")}${p.website ? ext(p.website, "Menu / website") : ""}</div>
     </article>`).join("")}</div>` : `<p class="sub">Nothing matches that filter.</p>`}`;
-  box.querySelectorAll("[data-eat]").forEach((b) => (b.onclick = () => { eatFilter = b.dataset.eat; showEats(d, box, dest); }));
+  box.querySelectorAll("[data-eat]").forEach((b) => (b.onclick = () => { eatFilter = b.dataset.eat; keepPlace(box, () => showEats(d, box, dest)); }));
 }
 $("#eForm").onsubmit = (e) => { e.preventDefault(); const q = $("#eQ").value.trim(); if (q) loadEats(q, $("#eOutBox")); };
 
