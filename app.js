@@ -177,32 +177,92 @@ $("#fForm").onsubmit = async (e) => {
 };
 
 // ---------- hotels ----------
-function hotelCard(h, q, i, o) {
-  return `<article class="card">
-    <div class="row"><div><b style="font-size:19px">${esc(h.name)}</b>${h.accessible ? ' &nbsp;<span class="tag ns">Lists accessible features</span>' : ""}</div><div class="price">${money(h.total ?? h.nightly * nights(i, o))}</div></div>
-    <div class="sub">${money(h.nightly)} a night${h.rating ? ` · rated ${esc(h.rating)} (${esc(h.reviews || 0)} reviews)` : ""}${h.stars ? ` · ${esc(h.stars)}-star` : ""}</div>
-    <div class="sub">${h.taxIncluded ? "Includes taxes &amp; fees" : '<span class="soon">Taxes may be extra</span>'}</div>
-    <div class="links">${h.link ? ext(h.link, "Hotel site", "btn small") : ""}${ext(L.gHotels(q, i, o), "Google Hotels")}${ext(L.xHotels(q, i, o), "Check Expedia")}</div>
+// Extra search tools, added into the Find Hotels form.
+document.head.insertAdjacentHTML("beforeend", `<style>
+.hfil summary{font-weight:700;cursor:pointer;min-height:44px;display:flex;align-items:center}
+.starck{display:flex;flex-wrap:wrap;gap:8px}
+.starck label{display:flex;align-items:center;gap:6px;border:2px solid var(--line);border-radius:99px;padding:6px 12px;margin:0;font-weight:400;min-height:44px;cursor:pointer}
+.starck input{width:20px;height:20px;min-height:0;accent-color:var(--sun)}
+.hcard{display:grid;grid-template-columns:88px minmax(0,1fr);gap:12px}
+.hcard img,.hcard .noimg{width:88px;height:88px;object-fit:cover;border-radius:12px;background:var(--line)}
+.hbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-top:14px}
+.hbar input{max-width:260px}
+</style>`);
+$("#v-hotels .lead").textContent = "Search a town, a specific hotel, or a brand. Use Filters to narrow it down. Prices are for 2 adults. Always confirm an accessible room when you book.";
+$("#hQ").closest("div").insertAdjacentHTML("afterend", `<div style="grid-column:1/-1"><label for="hName">Hotel name or brand (optional)</label><input id="hName" placeholder="Hampton, Marriott, Holiday Inn…" autocomplete="off"></div>`);
+$("#hGo").closest("p").insertAdjacentHTML("beforebegin", `<details class="hfil" style="margin-top:8px"><summary>Filters</summary>
+  <div class="grid two" style="margin-top:8px">
+    <div><label for="hSort">Sort by</label><select id="hSort"><option value="3">Lowest price</option><option value="8">Highest rated</option><option value="13">Most reviewed</option></select></div>
+    <div><label for="hDist">Distance from the town</label><select id="hDist"><option value="">Any distance</option><option value="2">Within 2 miles</option><option value="5">Within 5 miles</option><option value="10">Within 10 miles</option><option value="25">Within 25 miles</option></select></div>
+    <div><label for="hMin">Min price per night ($)</label><input id="hMin" type="number" min="0" inputmode="numeric" placeholder="No minimum"></div>
+    <div><label for="hMax">Max price per night ($)</label><input id="hMax" type="number" min="0" inputmode="numeric" placeholder="No maximum"></div>
+    <div><label for="hRating">Guest rating</label><select id="hRating"><option value="">Any rating</option><option value="7">3.5 and up</option><option value="8">4.0 and up</option><option value="9">4.5 and up</option></select></div>
+    <div><label>Hotel stars <span class="sub">(blank = your Settings)</span></label><div class="starck" id="hStars"><label><input type="checkbox" value="2">2★</label><label><input type="checkbox" value="3">3★</label><label><input type="checkbox" value="4">4★</label><label><input type="checkbox" value="5">5★</label></div></div>
+  </div>
+  <label class="check"><input type="checkbox" id="hFree"> Free cancellation only</label>
+  <label class="check"><input type="checkbox" id="hRent"> Include vacation rentals</label>
+</details>`);
+const hTotal = (h, n) => h.total ?? (h.nightly != null ? h.nightly * n : null);
+function hotelCard(h, town, i, o) {
+  const n = nights(i, o);
+  const tags = [h.accessible ? '<span class="tag ns">Lists accessible features</span>' : "", h.freeCancel ? '<span class="tag ns">Free cancellation</span>' : "", h.deal ? `<span class="tag est">${esc(h.deal)}</span>` : "", h.type && /rental/i.test(h.type) ? '<span class="tag">Vacation rental</span>' : ""].filter(Boolean).join(" ");
+  const srcs = h.sources && h.sources.length ? `<div class="sub">Seen on: ${h.sources.map((x) => `${esc(x.name)}${x.nightly != null ? " " + money(x.nightly) : ""}`).join(" · ")}</div>` : "";
+  const named = `${h.name} ${town}`;
+  return `<article class="card hcard">
+    ${h.img ? `<img src="${esc(h.img)}" alt="" loading="lazy">` : '<div class="noimg"></div>'}
+    <div>
+      <div class="row"><b style="font-size:18px">${esc(h.name)}</b><span class="price">${money(hTotal(h, n))}</span></div>
+      <div class="sub">${money(h.nightly)} a night${h.stars ? ` · ${esc(h.stars)}★` : ""}${h.rating ? ` · rated ${esc(h.rating)} (${esc(h.reviews || 0)} reviews)` : ""}${h.miles != null ? ` · ${h.miles} mi from ${esc(town)}` : ""}</div>
+      <div class="sub">${h.taxIncluded ? "Includes taxes &amp; fees" : '<span class="soon">Taxes may be extra</span>'}</div>
+      ${tags ? `<div style="margin-top:6px">${tags}</div>` : ""}${srcs}
+      <div class="links">${h.link ? ext(h.link, "Hotel site", "btn small") : ""}${ext(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(named)}`, "Map")}${ext(L.gHotels(named, i, o), "Google")}${ext(L.xHotels(named, i, o), "Expedia")}</div>
+    </div>
   </article>`;
 }
-async function getHotels(q, i, o) { return api(`/api/hotels?q=${encodeURIComponent(q)}&in=${i}&out=${o}&stars=${+D.settings.minStars || 0}`); }
-$("#hForm").onsubmit = async (e) => {
-  e.preventDefault();
-  const q = $("#hQ").value.trim(), i = $("#hIn").value, o = $("#hOut").value;
-  const box = $("#hOutBox");
-  box.innerHTML = loading(`Finding the cheapest hotels in ${q}…`);
+async function getHotels(q, i, o, f = {}) {
+  const qs = new URLSearchParams({ q, in: i, out: o, stars: String(+D.settings.minStars || 0) });
+  for (const [k, v] of Object.entries(f)) if (v) qs.set(k, v);
+  return api(`/api/hotels?${qs}`);
+}
+let H = null; // the current Find Hotels search
+const hotelFilters = () => ({ sort: $("#hSort").value, min: $("#hMin").value, max: $("#hMax").value, rating: $("#hRating").value, cls: [...document.querySelectorAll("#hStars input:checked")].map((x) => x.value).join(","), free: $("#hFree").checked ? "1" : "", rentals: $("#hRent").checked ? "1" : "" });
+function renderHotels() {
+  const box = $("#hOutBox"), { town, i, o, results, next } = H, n = nights(i, o);
+  const maxD = +$("#hDist").value || 0, narrowVal = $("#hNarrow")?.value || "", narrow = narrowVal.trim().toLowerCase();
+  let list = results.slice();
+  if (maxD) list = list.filter((h) => h.miles == null || h.miles <= maxD);
+  if (narrow) list = list.filter((h) => h.name.toLowerCase().includes(narrow));
+  if ($("#hAcc").checked) list.sort((x, y) => y.accessible - x.accessible);
+  box.innerHTML = `
+    <div class="hbar"><span class="sub"><b>${list.length}</b> of ${results.length} hotels · ${n} night${n > 1 ? "s" : ""}${D.settings.minStars && !H.f.cls ? ` · ${D.settings.minStars} stars and up, no motels` : ""}</span>
+    <input id="hNarrow" placeholder="Narrow by name…" value="${esc(narrowVal)}" aria-label="Narrow these hotels by name"></div>
+    ${list.length ? `<div class="results">${list.map((h) => hotelCard(h, town, i, o)).join("")}</div>` : `<div class="msg">No hotels match. Try a wider distance or fewer filters.</div>`}
+    <div class="links" style="margin-top:16px">${next ? '<button class="btn" id="hMore" type="button">Show more hotels (uses 1 search)</button>' : '<span class="sub">That\'s everything Google returned for this search.</span>'}
+    ${ext(L.gHotels(H.q, i, o), "Browse on Google Hotels")}${ext(L.xHotels(H.q, i, o), "Browse on Expedia")}</div>
+    <p class="hint">Can't find a hotel? Type its name in "Hotel name or brand" (like Hampton) and search again, or add it yourself in Plan a Trip with "Add one we found."</p>`;
+  const nb = $("#hNarrow");
+  nb.oninput = () => { const pos = nb.selectionStart; renderHotels(); const el = $("#hNarrow"); el.focus(); el.setSelectionRange(pos, pos); };
+  const more = $("#hMore");
+  if (more) more.onclick = async () => {
+    more.disabled = true; more.textContent = "Loading more…";
+    try { const d = await getHotels(H.q, i, o, { ...H.f, near: town, page: H.next }); const seen = new Set(H.results.map((x) => x.name)); H.results.push(...d.results.filter((x) => !seen.has(x.name))); H.next = d.next; renderHotels(); }
+    catch (err) { more.disabled = false; more.textContent = "Show more hotels"; toast(err.message); }
+  };
+}
+$("#hDist").onchange = () => H && renderHotels();
+$("#hAcc").onchange = () => H && renderHotels();
+async function hotelSearch() {
+  const town = $("#hQ").value.trim(), name = $("#hName").value.trim(), i = $("#hIn").value, o = $("#hOut").value;
+  const q = name ? `${name} ${town}` : town, f = hotelFilters(), box = $("#hOutBox");
+  if (!town) { box.innerHTML = errBox(new Error("Type the town or area.")); return; }
+  if (o <= i) { box.innerHTML = errBox(new Error("Check-out needs to be after check-in.")); return; }
+  box.innerHTML = loading(`Finding hotels${name ? ` matching “${name}”` : ""} in ${town}…`);
   $("#hGo").disabled = true;
-  try {
-    const d = await getHotels(q, i, o);
-    let list = d.results.slice();
-    if ($("#hAcc").checked) list.sort((x, y) => y.accessible - x.accessible);
-    box.innerHTML = list.length
-      ? `<p class="sub">${nights(i, o)} nights${D.settings.minStars ? `, ${D.settings.minStars} stars and up, no motels` : ""}. Totals include taxes and fees when Google lists them. Call to confirm an accessible room.</p><div class="results">${list.slice(0, 15).map((h) => hotelCard(h, q, i, o)).join("")}</div>`
-      : `<div class="msg">No hotel prices found. Try the buttons below.</div><div class="links">${ext(L.gHotels(q, i, o), "Google Hotels", "btn small")}${ext(L.xHotels(q, i, o), "Expedia")}</div>`;
-  } catch (err) {
-    box.innerHTML = errBox(err, `<div class="links">${ext(L.gHotels(q, i, o), "Google Hotels", "btn small")}${ext(L.xHotels(q, i, o), "Expedia")}</div>`);
-  } finally { $("#hGo").disabled = false; }
-};
+  try { const d = await getHotels(q, i, o, { ...f, near: town }); H = { town, q, i, o, f, results: d.results, next: d.next }; renderHotels(); }
+  catch (err) { box.innerHTML = errBox(err, `<div class="links">${ext(L.gHotels(q, i, o), "Google Hotels", "btn small")}${ext(L.xHotels(q, i, o), "Expedia")}</div>`); }
+  finally { $("#hGo").disabled = false; }
+}
+$("#hForm").onsubmit = (e) => { e.preventDefault(); hotelSearch(); };
 
 // ---------- trip compare ----------
 let C = null; // current comparison
@@ -236,7 +296,11 @@ async function runCompare(input, entered = {}) {
     const acc = list.find((h) => h.accessible);
     if (acc && !opts.includes(acc)) opts.push(acc);
     res.hotelOpts = opts;
+    res.hotelAll = list;
   } else res.hotelErr = ho.reason.message;
+  // A hotel the person found on their own (kept with the saved trip).
+  const ch = res.entered.customHotel;
+  if (ch && ch.name && ch.total > 0) { res.hotelOpts.push({ name: ch.name, total: +ch.total, nightly: Math.round(ch.total / nights(input.out, input.ret)), custom: true }); res.sel.h = res.hotelOpts.length - 1; }
   if (dr.status === "fulfilled") res.drive = dr.value; else res.driveErr = dr.reason.message;
   res.toAirport = ap.status === "fulfilled" ? ap.value : null;
   return res;
@@ -255,7 +319,7 @@ function compute(r) {
   const hotelTotal = r.hotel ? r.hotel.total ?? r.hotel.nightly * n : null;
   const carEst = n * S.carDaily;
   const car = r.entered.car != null && r.entered.car !== "" ? { v: +r.entered.car, k: "you" } : { v: carEst, k: "est" };
-  const hotel = { v: hotelTotal, k: hotelTotal != null ? "live" : "tap" };
+  const hotel = { v: hotelTotal, k: r.hotel?.custom ? "you" : hotelTotal != null ? "live" : "tap" };
   const fly = r.flight ? { v: r.flight.price, k: "live" } : { v: null, k: "tap" };
   // Getting to the airport: gas both ways + parking (or a park, sleep & fly night).
   const apMiles = r.toAirport ? r.toAirport.miles : 100, apMin = r.toAirport ? r.toAirport.minutes : 100;
@@ -308,7 +372,7 @@ function hotelPick(h, idx, r) {
   return `<div class="pickwrap"><button type="button" class="pick" data-h="${idx}" aria-pressed="${on}">
     <span class="row"><b>${esc(h.name)}</b><b>${money(total)}</b></span>
     <span class="sub">${money(h.nightly)} a night × ${n}${h.miles != null ? ` · ${h.miles} mi from ${esc(i.dest)}` : ""}${h.rating ? ` · rated ${esc(h.rating)}` : ""}</span>
-    <span class="sub">${h.taxIncluded ? `Includes taxes &amp; fees${h.beforeTax != null && h.beforeTax < total ? ` (${money(total - h.beforeTax)} of it)` : ""}` : '<span class="soon">Taxes may be extra</span>'}</span>
+    <span class="sub">${h.custom ? "The price you entered" : h.taxIncluded ? `Includes taxes &amp; fees${h.beforeTax != null && h.beforeTax < total ? ` (${money(total - h.beforeTax)} of it)` : ""}` : '<span class="soon">Taxes may be extra</span>'}</span>
     <span class="sub">${h.accessible ? '<span class="tag ns">Lists accessible features</span> ' : ""}${on ? "✓ Using this hotel" : "Tap to use this hotel"}</span>
   </button><span class="links" style="margin-top:6px">${ext(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(h.name + " " + i.dest)}`, "Map")}${h.link ? ext(h.link, "Hotel site") : ""}</span></div>`;
 }
@@ -323,7 +387,7 @@ function renderCompare() {
     ? `Park, sleep &amp; fly: one hotel night near ${esc(apName)} with parking and the shuttle (${money(ap.parkCost)})${ap.earlyDep ? ` because the flight leaves before ${esc(niceTime(S.psfBefore))}` : ""}`
     : ap.mode === "lot" ? `Hotel lot + free shuttle: ${ap.days} days × ${money(S.lotDaily)} (${money(ap.parkCost)})` : `${esc(apName)} Economy lot: ${ap.days} days × ${money(S.ecoDaily)} (${money(ap.parkCost)})`;
   const aDetail = `Gas ${money(ap.apGas)} for ${Math.round(ap.apMiles * 2)} miles round trip from ${esc(S.homeCity)}${r.toAirport ? "" : " (rough guess)"} · ${parkTxt}`;
-  const hLine = r.hotel ? `${esc(r.hotel.name)} · ${money(r.hotel.nightly)}/night × ${n}${r.hotel.taxIncluded ? " · with taxes" : " · taxes may be extra"} · <button type="button" class="linkbtn" data-stay>change hotel</button>` : esc(r.hotelErr || "No hotel prices found.");
+  const hLine = r.hotel ? `${esc(r.hotel.name)} · ${money(r.hotel.nightly)}/night × ${n}${r.hotel.custom ? " · you entered it" : r.hotel.taxIncluded ? " · with taxes" : " · taxes may be extra"} · <button type="button" class="linkbtn" data-stay>change hotel</button>` : esc(r.hotelErr || "No hotel prices found.");
   const carIn = (id) => `<input id="${id}" type="number" inputmode="decimal" min="0" placeholder="Got a quote? Type the total" value="${r.entered.car ?? ""}" aria-label="Rental car quote total">`;
   const carBtn = (where) => `<div class="links">${ext(`https://www.kayak.com/cars/${encodeURIComponent(where)}/${i.out}/${i.ret}?sort=price_a`, "Compare car prices (cheapest first)", "btn small")}</div>`;
   const card = (key, title, o, body, time, note, links) => `<section class="opt ${best === key ? "best" : ""}" aria-label="${esc(title)}">
@@ -340,6 +404,7 @@ function renderCompare() {
   };
   const label = { fly: "Fly", drive: "Drive", train: "Train" };
   const sumRows = ["fly", "drive", "train"].map((k) => `<div class="srow ${best === k ? "best" : ""}"><span>${label[k]}${best === k ? ' <span class="badge">Cheapest</span>' : ""}</span><b>${opts[k].total != null ? money(opts[k].total) : `<span class="sub">${why[k] || "Missing a price"}</span>`}</b></div>`).join("");
+  const moreLeft = (r.hotelAll || []).filter((h) => !r.hotelOpts.includes(h)).length;
   const flightBox = r.flightOpts.length
     ? `<div class="picks">${r.flightOpts.map((f, idx) => flightPick(f, idx, r)).join("")}</div><p class="hint">Prices are round trip for both of you, there and back. You'll choose the return flight time when you book.${r.earlyOnly ? ` Only flights before ${esc(niceTime(S.earliest))} were found.` : ""}</p>`
     : `<div class="msg">No flight prices came back for ${esc(i.code.split(",").join(", "))} on these dates${r.flightErr ? ` (${esc(r.flightErr)})` : ""}. Tap <b>Check Google Flights</b> to look yourself, or try other airports.</div>`;
@@ -375,6 +440,8 @@ function renderCompare() {
     </div>
     <section class="box" id="stay" style="margin-top:18px"><h3>Where to stay (${esc(N.stayfinder)})</h3>
       ${r.hotelOpts.length ? `<p class="sub">Cheapest first${S.minStars ? `, ${S.minStars} stars and up, no motels` : ""}. Tap one to use it in the totals above.</p><div class="picks">${r.hotelOpts.map((h, idx) => hotelPick(h, idx, r)).join("")}</div><p class="hint">Call the hotel to confirm an accessible room before you book.</p>` : `<div class="msg">${esc(r.hotelErr || "No hotel prices found.")}</div>`}
+      <div class="links">${moreLeft ? `<button class="btn small" type="button" id="stMore">Show ${Math.min(10, moreLeft)} more hotels here</button>` : ""}<button class="btn ghost small" type="button" id="stAdd">${r.addOpen ? "Close" : "Add one we found"}</button><button class="btn ghost small" type="button" id="stSearch">Search more hotels (filters)</button></div>
+      ${r.addOpen ? `<form id="stForm" class="grid two" style="margin-top:12px"><div><label for="stName">Hotel name</label><input id="stName" required placeholder="Hampton Inn Quakertown" value="${esc(r.entered.customHotel?.name || "")}"></div><div><label for="stTotal">Total for the whole stay, with taxes ($)</label><input id="stTotal" type="number" min="1" step="0.01" inputmode="decimal" required value="${esc(r.entered.customHotel?.total ?? "")}"></div><div style="grid-column:1/-1" class="acts"><button class="btn">Use this hotel</button>${r.entered.customHotel ? '<button class="btn ghost" type="button" id="stClear">Remove it</button>' : ""}</div></form>` : ""}
       <div class="links">${ext(L.gHotels(i.dest, i.out, i.ret), "More on Google Hotels")}${ext(L.xHotels(i.dest, i.out, i.ret), "Expedia hotels")}</div>
     </section>
     <section class="box" style="margin-top:18px"><h3>Places to eat</h3><div id="cEats"><p class="sub">Spots near ${esc(i.dest)} that fit your food needs, plus your go-to places.</p><p class="links"><button class="btn small" type="button" id="cEatsGo">Show places to eat</button></p></div></section>
@@ -387,6 +454,14 @@ function renderCompare() {
   $("#cOutBox").querySelectorAll("[data-h]").forEach((b) => (b.onclick = () => { r.sel.h = +b.dataset.h; renderCompare(); toast("Hotel updated in every total."); }));
   $("#cOutBox").querySelectorAll("[data-stay]").forEach((b) => (b.onclick = () => $("#stay").scrollIntoView({ behavior: "smooth" })));
   $("#cEatsGo").onclick = () => loadEats(i.dest, $("#cEats"));
+  const stMore = $("#stMore");
+  if (stMore) stMore.onclick = () => { const add = r.hotelAll.filter((h) => !r.hotelOpts.includes(h)).slice(0, 10); const ci = r.hotelOpts.findIndex((h) => h.custom); if (ci >= 0) { const [c] = r.hotelOpts.splice(ci, 1); r.hotelOpts.push(...add, c); if (r.sel.h === ci) r.sel.h = r.hotelOpts.length - 1; else if (r.sel.h > ci) r.sel.h--; } else r.hotelOpts.push(...add); renderCompare(); $("#stay").scrollIntoView(); };
+  $("#stAdd").onclick = () => { r.addOpen = !r.addOpen; renderCompare(); $("#stay").scrollIntoView(); };
+  $("#stSearch").onclick = () => { $("#hQ").value = i.dest; $("#hName").value = ""; $("#hIn").value = i.out; $("#hOut").value = i.ret; location.hash = "hotels"; hotelSearch(); };
+  const stForm = $("#stForm");
+  if (stForm) stForm.onsubmit = (e) => { e.preventDefault(); const name = $("#stName").value.trim(), total = +$("#stTotal").value; r.entered.customHotel = { name, total }; r.hotelOpts = r.hotelOpts.filter((h) => !h.custom); r.hotelOpts.push({ name, total, nightly: Math.round(total / n), custom: true }); r.sel.h = r.hotelOpts.length - 1; r.addOpen = false; renderCompare(); toast(`Using ${name} in every total.`); };
+  const stClear = $("#stClear");
+  if (stClear) stClear.onclick = () => { delete r.entered.customHotel; const ci = r.hotelOpts.findIndex((h) => h.custom); if (ci >= 0) r.hotelOpts.splice(ci, 1); r.sel.h = 0; r.addOpen = false; renderCompare(); };
   if (r.eats) showEats(r.eats, $("#cEats"), i.dest);
   $("#saveTrip").onclick = () => saveTrip(r);
 }
