@@ -249,6 +249,17 @@ async function eats(url) {
   if (q.length < 3) return json({ error: "Type a city and state." }, 400);
   const likes = (url.searchParams.get("likes") || "").slice(0, 200);
   const favs = (url.searchParams.get("favs") || "").split(",").map((x) => x.trim()).filter(Boolean).slice(0, 8);
+  // One cuisine on its own, when the combined search didn't turn up any (for example "Indian").
+  const only = (url.searchParams.get("only") || "").replace(/[^a-z \-']/gi, "").trim().slice(0, 40);
+  if (only) {
+    const data = await cached(`eats1:${q.toLowerCase()}:${only.toLowerCase()}`, 24 * 30 * HOUR, async () => {
+      const here = await geocodeCached(q);
+      const d = await serp({ engine: "google_maps", type: "search", q: `${only} restaurant`, ll: `@${here.lat},${here.lon},12z` }).catch(() => null);
+      const places = (d?.local_results || []).map((p) => { const s = slimPlace(p, here); s.cuisine = s.cuisine || only; return s; }).filter((s) => s.name && (s.miles == null || s.miles <= 25) && s.cuisine.toLowerCase() === only.toLowerCase());
+      return { place: here.name, places, favorites: [], fetchedAt: Date.now() };
+    });
+    return json(data);
+  }
   const key = `eats:${q.toLowerCase()}:${likes.toLowerCase()}:${favs.join("|").toLowerCase()}`;
   const data = await cached(key, 24 * 30 * HOUR, async () => {
     const here = await geocodeCached(q);
